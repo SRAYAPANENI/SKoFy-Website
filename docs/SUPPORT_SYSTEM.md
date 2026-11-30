@@ -51,8 +51,14 @@ Every move is one row in `ticket_escalations` (department moves have `from_depar
 - **The person** taps the paperclip in either app: camera or gallery, one photo, with whatever is typed as its caption. No ticket yet → one is opened first (automatic note "Started with a photo"), then the photo goes on it.
 - **The agent** attaches a photo or PDF to a reply in the portal (not to private notes); the push says "Sent a photo" / "Sent a PDF" when there's no caption.
 - JPEG, PNG, WEBP or PDF, under 25MB, content checked against the claimed type (`media_upload.upload_support_attachment`). Stored as `support_ticket_messages.attachment_url`; the message text is the caption and may be empty.
-- A photo on a closed ticket reopens it like any message. Anonymising an account removes its attachments (the link and the file).
+- No photo on a finished ticket (see below), checked before anything is stored. Anonymising an account removes its attachments (the link and the file).
 - Photos open full screen (app: tap; portal: the image viewer, paging through every photo in the ticket); PDFs open in the browser.
+
+## A finished ticket is read-only (2026-11-28)
+
+Resolved (help article or person) and Closed (agent, or 3 days without a reply) are final for everyone: no messages, photos or calls from the person or the agent (`TicketClosedError`, error code `TICKET_CLOSED`; `support_calls.why_no_call`). It used to reopen when the person wrote. Agents can still add private notes. The apps swap the message box for "This request is closed" and a **Start a new request** button. The portal shows a lock line.
+
+Calls with support show the Dodorez logo, never the agent's photo: in the apps' call screen (`fromDodorez`) and, through the push's `caller_image` (`static/brand/dodorez-support.png`, needs `PUBLIC_BASE_URL`), on the phone's own incoming-call screen.
 
 ## Live: typing and new messages
 

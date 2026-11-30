@@ -369,3 +369,18 @@ disputes and claims are kept under "Former customer" / "Former provider".
 - Turning down a test for suspected cheating takes a provider's badge away
   and so costs them work. Do we owe them the evidence, an appeal, or a
   person's decision (never the AI's alone)? We already require a person.
+
+## 17. Sign-in history: IP and country (added 2026-11-28)
+
+Each sign-in records the time, how (text code, password, signup), the IP
+address, the country (looked up on our own server from a DB-IP file, never
+sent to anyone) and the app's user-agent (`login_events`). Admins with
+customers.view / providers.view see it on the person's page. It's kept 180
+days (`LOGIN_HISTORY_DAYS`) and deleted when the account is anonymised.
+
+- An IP address is personal information (CCPA/CPRA, and GDPR for anyone
+  outside the US). Does the privacy policy need to say we collect it, why
+  (security, spotting misuse), and for how long? Draft wording wanted.
+- Is 180 days a reasonable retention for security logs, or should it be shorter?
+- Is "security and fraud prevention" enough of a purpose, with no separate consent?
+
