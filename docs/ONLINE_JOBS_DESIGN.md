@@ -18,6 +18,7 @@ Built 2026-11-23 (migration 119). The job shape's `venue = ONLINE` (JOB_SHAPE_DE
   - The server passes on no position: not on `/jobs/{id}/track`, not on the job socket (older apps still send it), not on the business's team map.
 
 ## 2. The customer's screen
+- **When it starts** (2026-12-01): a session paid up front starts at its booked time (`UpfrontBookingService.start_due`, run by `start_paid_jobs` every 10 minutes), not when it's paid. Started at payment, a session booked days ahead couldn't be cancelled at all, because a job in progress can't be.
 - **In place of the map:** an "Online session" panel with the session time, and "join from your phone, or a computer to share screens" (`track-provider.tsx`).
 - **Steps** (`services/tracking-stage.ts`, `online`):
   - quoted: Booked → **Price** → Work → Done. Before the price it says "Waiting for the price".

@@ -1044,15 +1044,20 @@ booked trip couldn't be collected from the app.
 
 ## 17. Several skills on one job (built 2026-11-25)
 
+> **Changed 2026-12-01:** one post is always one job. Two more combinations now share one job (a quote takes over hourly work too; hourly + per-visit is priced together), grouping no longer depends on the order skills were picked, and skills that can't share a job make the customer choose one way to book instead of posting several jobs. See [MULTI_PART_REQUESTS_DESIGN.md](MULTI_PART_REQUESTS_DESIGN.md).
+
 A job has one price and one place. `app/domain/skill_groups.py` decides which chosen skills can share it; `services/skill-groups.ts` in the customer app is the same rules (keep them alike — the server refuses anything else).
 
 | Skills | Job | Price |
 |---|---|---|
 | All quoted | One | One quote |
-| Quoted + set price | One, quoted | The provider quotes the whole job |
+| Quoted + per visit or per hour | One, quoted | The provider quotes the whole job |
 | All set price | One | Added up, line by line |
 | All per hour, day or night | One | Once, at the highest price among them (each at its cheapest) |
-| Anything else, or no place in common | Separate jobs, posted together | Each its own |
+| Per hour + per visit | One, by the hour | The time once at the highest hourly price, each per-visit skill added on top once (`rate_card.combine` `added`; `skill_part_price`) |
+| Anything else, or no place in common | **Not posted together**: the customer chooses one way to book (summary "How do you want to book this?") | — |
+
+Grouping ends with a merge pass (`group_skills`, `groupSkills`), so the order skills were picked in never changes how many jobs there are. On a booked hourly job with per-visit skills, `upfront_unit_price` is the total over the hours (as for any combined price) and `upfront_text` keeps the breakdown. Called off late or ended early, it's shared like any hourly booking: the provider's share is the hours used plus one **of the whole total**, the per-visit items included proportionally (2 h × $40 + a $60 item, ended in the first hour: $70 each way). That's a deliberate simplification, since whether the item was done isn't recorded. Revisit if providers object. A quote never takes over a skill that looks after something (`SkillInfo.cares_for`): a quoted job leaves nothing in care.
 
 - `jobs.all_skills_priced` (migration 123): priced from every skill, and sent to / taken by only providers verified in **all** of them (`skills_needed_sql`, `_match_threshold`), with a price for each. Off for every earlier job: they keep their price and the 50% match. A repeat visit keeps its first visit's.
 - The make-up of the price is kept on the application (`price_text`) and the booked job (`upfront_text`).
