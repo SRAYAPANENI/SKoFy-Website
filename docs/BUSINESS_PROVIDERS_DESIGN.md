@@ -148,7 +148,14 @@ the state and the insurance certificate.
 
   The step audit (`job_step_events`) records the member as the actor.
 - **Reassigning** is allowed before the member sets off, for example if
-  someone is sick. The customer is told who's coming instead. After set-off,
+  someone is sick. The customer is told who's coming instead.
+  - **A stay at the owner's place** (2026-12-02, `in_care_at_business_place`)
+    can also change hands while it's under way: nobody travels and the pet or
+    item stays put, so a member off sick halfway through a week's boarding is
+    replaced without ending it. The job stays in progress; the updates and the
+    hand-back become the new member's, and the customer is told who's looking
+    after it now. Same checks as any reassignment, made for now (their hours
+    with the business, their leave date) rather than the long-past drop-off. After set-off,
   the existing cancel and no-show rules apply to the business: its owner or a
   dispatcher can give the job up (Team jobs → Give up) until the work starts;
   it counts for the **business** (`business_lapses`, migration 126), never for
@@ -157,7 +164,34 @@ the state and the insurance certificate.
   applying for 7 days; support can lift it. The member is told, and can't
   give it up themselves.
 - **No-shows and lapses** count against the business, and against the member
-  inside the business (§6).
+  inside the business (§6). Since 2026-12-02 (migration 129) a member's
+  no-show, lateness, backing out or fault found in a dispute on the business's
+  job is recorded on the business too (`business_lapses.reason`, from
+  `CancellationPolicy.record_lapse`) — before, only on the member, so a
+  business whose people kept missing jobs was never paused. Together with jobs
+  given up they pause it, at the same limit; the owner's notice and the portal
+  say which each was.
+- **The visiting fee a customer sees** for a business's applicant is the one
+  the hire charges — its owner's (`ApplicantSummary.visiting_fee`,
+  2026-12-02). The applicant's profile is its member's, and used to show the
+  member's own fee and rates, which aren't what's paid; it now shows the
+  business's fee and says the business sets the prices.
+- **Reaching the team with trips** (2026-12-02): who a delivery reaches is
+  checked against rate cards — buying for customers, a car-trunk or van size.
+  For a team member their business's card (its owner's) counts too
+  (`rate_holders_sql`, `can_carry_sql(via_business=True)`); it used to be only
+  their own, so a member with no prices of their own never brought their team a
+  buy-for-me or large trip. The vehicle is always the member's own. Their own
+  feed still reads their own card, and a job reached only through the
+  business's card isn't pushed to them when it's theirs (outside their hours).
+- **Added work paid** on a business's job tells its owner and dispatchers, as a
+  tip does: it's the business's money.
+- **End-to-end checks:** `scripts/smoke_business_jobs.py` (a quoted job start
+  to finish, hourly, online, and each way a job ends early),
+  `scripts/smoke_business_delivery.py` (a trip bought with the member's own
+  money and with the business's card, tips, added work) and
+  `scripts/smoke_business_hosting.py` (stays at the owner's place), against a
+  database built from the migrations, rolled back.
 
 ## 4. The owner's view, end to end
 
