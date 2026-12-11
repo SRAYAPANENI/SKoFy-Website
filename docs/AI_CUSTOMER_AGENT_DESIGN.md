@@ -313,5 +313,38 @@ suggesting. That's allowed (the deadline forces a decision), only a little
 later. Run `scripts/eval_customer_agent.py` again whenever
 `CUSTOMER_AGENT_MODEL` or `GROQ_MODEL` changes.
 
-To deploy: run migrations 130 and 131; the `celery_beat` and `celery_ai_now` workers
+**Reviewed for gaps (2026-12-11, migration 132).** What was wrong, and what holds now:
+
+- *Withdrawn applications are deleted* (`JobRepository.drop_withdrawn`); a
+  RESTRICT foreign key from `agent_suggestions.application_id` would have made
+  that fail. 132 drops it (indexed only). A suggestion is history, and
+  `current()` already hides a pick whose application is gone.
+- *A hire during the model's seconds of thinking.* Before writing a pick (or
+  "nobody fits"), the look re-reads the job and the application under a share
+  lock (`still_open_for`). The hire settles the agent's suggestion after the
+  job moves to ACCEPTED, in the same transaction, so one of the two always
+  sees the other.
+- *Two looks at once.* A Redis lock per job (`agent_looking:<job>`, 5 min);
+  a look that finds it held comes back in a minute. Redis down: it looks
+  anyway (the one-OPEN-per-job index still holds). An event during a look
+  isn't lost: `look_at` keeps a sooner look already set.
+- *Picks left open* on jobs that expired or were cancelled are closed by the
+  minute sweep (`close_on_closed_jobs`); turning the agent off closes the
+  customer's open picks; the pick isn't shown while the agent or the job's
+  profession is off.
+- *More events look again:* rejecting an applicant, and a job reopening after
+  the hired provider leaves (its look count starts again from zero).
+- *Names are hidden before a hire* (provider privacy), so the pick reads
+  "this provider", its card in the list is marked "Your agent's pick", and
+  the card above shows its figures (trade, ★, jobs done, distance). The push
+  says "Your agent picked an applicant…" when there's no name to give.
+- *A business applicant* is judged by the business's rating and jobs done,
+  as the customer's card shows it, not the member's own.
+- *A booked time* is told to the model as "in 5 hours", not a UTC timestamp.
+- *The look cap reached* with nothing suggested: the customer is told once.
+- *The app* checks the pick every 30 s while the agent is on and the job
+  takes applicants, and clears it after a hire.
+- A profession set before that's no longer offered doesn't block saving.
+
+To deploy: run migrations 130, 131 and 132; the `celery_beat` and `celery_ai_now` workers
 already exist and pick the new tasks up on restart.
