@@ -345,6 +345,14 @@ later. Run `scripts/eval_customer_agent.py` again whenever
 - *The app* checks the pick every 30 s while the agent is on and the job
   takes applicants, and clears it after a hire.
 - A profession set before that's no longer offered doesn't block saving.
+- Two looks writing at once (Redis down): the second insert yields to the
+  OPEN pick already there (`ON CONFLICT … DO NOTHING`) and sends no push.
+- The settings sheet refuses to save if it couldn't load the settings
+  (defaults on screen would have overwritten the customer's own).
+- The dashboard's "looks" count only model calls; a "nobody fits" notice
+  written without one is `none_no_model`.
+- Prompt: from time_used 0.8 it suggests a solid applicant rather than
+  waiting. Re-run against Groq: 43/44, the one miss a Groq rate limit.
 
 To deploy: run migrations 130, 131 and 132; the `celery_beat` and `celery_ai_now` workers
 already exist and pick the new tasks up on restart.
