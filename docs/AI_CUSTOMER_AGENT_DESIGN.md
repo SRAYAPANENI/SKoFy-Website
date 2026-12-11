@@ -481,6 +481,13 @@ that job), the same look, still holding the job's lock:
 5. tells the customer "Hired for you — Sam for Fix sink — $41.20 paid from
    your card. Undo within 10 min." (`agent_hired`).
 
+When it can't hire (no limits, no card, over a limit) the refusal is kept as
+a FAILED hire with its reason: every later look with the same pick tries again
+— so raising the limit or adding a card books on the next look — but the
+customer hears a given reason for a given pick only once. Money it paid
+stops counting against the limits once given back: undone, or refunded
+because the job was cancelled or the provider left.
+
 **Undo** (`POST /jobs/{id}/agent/undo`): inside the window and before the
 provider sets off or arrives — free for both. The provider is let go ("doesn't
 count against you"), every charge is cancelled or refunded in full, the job
@@ -488,7 +495,10 @@ takes applicants again even with nobody waiting (`keep_open`), and the agent
 only suggests on that job from then on (`customer_agent_jobs.may_act`). The
 hired job's screen (tracking and details) shows "Hired by your agent", what
 it paid and Undo with a live countdown. Past the window it's an ordinary
-cancel with the usual terms.
+cancel with the usual terms. Only the agent's own hire, while it stands, can
+be undone or shown: once that provider leaves, or the customer hires someone
+themselves, the job is theirs (`latest_hire` → `current`). Once work has
+started, Undo is gone.
 
 **Quotes**: when a provider quotes a Hands-off job and the customer allowed
 quotes, the model checks it (`QUOTE_SYSTEM_PROMPT`: matches the job, not
@@ -507,6 +517,18 @@ number they confirmed agreed, once per code, if the job's choice or their
 usual says so. The per-job choice is on each job's agent card and on the
 hired job's screen (`PUT /jobs/{id}/agent` `code_to_contact`; a request
 without it leaves it be).
+
+**The mark**: the agent is a small robot face (`AgentOrb`) everywhere — dark
+head on light surfaces, yellow head on dark ones (`onDark`); its eyes scan
+while it works, turn green when a pick waits, blink when idle, half-shut when
+off. On home it sits in a brand-yellow "AI Agent" pill beside the bell, with
+a red count of picks waiting on the customer.
+
+**Checked end to end against a real Postgres** (2026-12-11, migrations to
+134, real services, Stripe and the model faked): hire + pay + undo, over the
+limit then raised, no card / declined, quote accepted and doubtful, the month
+across jobs and two jobs paying at once, the code texted, the switch off, and
+a provider leaving after the agent's hire — 61 checks.
 
 **Not built**: unattended jobs (location + photos instead of the code) —
 they need provider-app screens and the lawyer; quiet hours; learned habits.
