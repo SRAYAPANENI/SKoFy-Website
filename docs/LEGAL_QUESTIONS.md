@@ -384,3 +384,25 @@ days (`LOGIN_HISTORY_DAYS`) and deleted when the account is anonymised.
 - Is 180 days a reasonable retention for security logs, or should it be shorter?
 - Is "security and fraud prevention" enough of a purpose, with no separate consent?
 
+## 18. An AI agent acting for the customer (added 2026-12-11)
+
+Designed, not built: [AI_CUSTOMER_AGENT_DESIGN.md](AI_CUSTOMER_AGENT_DESIGN.md).
+An AI agent hires a provider and pays from the customer's saved card, within
+limits the customer sets.
+
+- **Who answers for a bad hire** the agent made: the customer (it acted as
+  their agent, on their settings), Dodorez, or both? What must the terms say?
+- **Consent to pay without asking.** Spending limits, an undo window and a
+  notice after each payment. Is that enough consent, alongside §9's question
+  on repeat bookings?
+- **Automated decisions about providers.** The AI picks one provider over
+  others, which affects their income. Do Colorado's AI Act, NYC's automated
+  employment decision rules (Local Law 144) or similar apply, given providers
+  are contractors, not employees? Do we owe providers a notice, an
+  explanation or a bias audit?
+- **Discrimination.** The agent never sees protected traits, and wishes
+  that would discriminate are refused. Is that enough, and what about traits
+  that leak through names or photos?
+- **Unattended jobs** started without the customer's code, using location
+  and photos instead. Does that change liability for damage or theft?
+
