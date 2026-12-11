@@ -353,6 +353,16 @@ later. Run `scripts/eval_customer_agent.py` again whenever
   written without one is `none_no_model`.
 - Prompt: from time_used 0.8 it suggests a solid applicant rather than
   waiting. Re-run against Groq: 43/44, the one miss a Groq rate limit.
+- *The patience window restarts* (`customer_agent_jobs.window_from`, in 132)
+  when the job takes applicants again — reposted after expiring, or reopened
+  after the hired provider left. Before, the window ran from the first
+  posting, so it was used up and the agent picked at once.
+- *Editing the job* (a new time, a new description) makes it look again; a
+  repost starts afresh.
+- *Hire goes to the member who'd do it now:* a business may hand its
+  application to another member after the pick.
+- *Anonymising* also blanks the reasons shown to the customer (they can echo
+  their wishes) and the model's raw reason in the decision log.
 
 To deploy: run migrations 130, 131 and 132; the `celery_beat` and `celery_ai_now` workers
 already exist and pick the new tasks up on restart.
