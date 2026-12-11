@@ -460,6 +460,25 @@ to it is suggest-only, nothing is paid or texted, the app shows phase 1.
 Kept in `customer_agent_autonomy` (deleted when the account is anonymised).
 `GET/PUT /customers/me/agent/autonomy`.
 
+**Each job's own limit** (migration 135, `customer_agent_jobs.spend_limit`).
+Customers rarely know what a job costs, so one number for every job is too
+low for a remodel and too high for a tap. Each Hands-off job can have its own
+limit, set on the job's agent card ("Books up to $X on this job · Change").
+It offers a figure: the top of what jobs like it cost nearby (the price
+guide's 75th percentile of accepted quotes within 40 km) × 1.25 (where a quote
+would be pointed out as high) × 1.05 for fees, rounded up — "Jobs like this
+usually cost $80–$140 nearby. Use $190". With too little data nearby it
+offers their usual limit per job; with none, it asks them to set one. The
+job's limit replaces the usual one for that job; the monthly limit is always
+the ceiling (a job's limit can't exceed it). Only a monthly limit is required:
+a job without its own limit and without a usual one isn't booked ("Set a
+limit for this job…"). It can still be changed after the hire, for the quote.
+`GET /jobs/{id}/agent/limit`, `PUT /jobs/{id}/agent` `spend_limit`.
+
+**Where it's set**: a "Let it book for me" card right under the agent's main
+switch (Book for all my jobs / Only suggest), the spending limits directly
+under it — not only inside each profession's row, where nobody found them.
+
 **Hiring alone** (`app/services/customer_agent_autopilot.py`). When a look
 picks someone on a Hands-off job (and the customer hasn't undone a hire on
 that job), the same look, still holding the job's lock:
@@ -533,5 +552,5 @@ a provider leaving after the agent's hire — 61 checks.
 **Not built**: unattended jobs (location + photos instead of the code) —
 they need provider-app screens and the lawyer; quiet hours; learned habits.
 
-To deploy: run migrations 130, 131, 132, 133 and 134; the `celery_beat` and `celery_ai_now` workers
+To deploy: run migrations 130 to 135; the `celery_beat` and `celery_ai_now` workers
 already exist and pick the new tasks up on restart.
