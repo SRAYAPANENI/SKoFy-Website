@@ -364,5 +364,60 @@ later. Run `scripts/eval_customer_agent.py` again whenever
 - *Anonymising* also blanks the reasons shown to the customer (they can echo
   their wishes) and the model's raw reason in the decision log.
 
-To deploy: run migrations 130, 131 and 132; the `celery_beat` and `celery_ai_now` workers
+## 12. Seeing it work, per job, and changing it mid-way (2026-12-11, migration 133)
+
+**One status per job** (`app/domain/agent_job_status.py`), shown the same way
+everywhere: WATCHING (no applicants yet), WEIGHING (applicants in, waiting for
+the right moment), RECHECKING (settings changed since its last word; a look is
+due), PICKED, NEEDS_YOU, PAUSED (this job), OFF (agent or profession off),
+DONE. A headline in the customer's words; times are left to the phone's
+clock. `GET /customers/me/agent/jobs`, `GET /jobs/{id}/agent`.
+
+**Where the customer meets it** (customer app):
+- Home: the agent's orb next to the bell (a count when a pick waits), and a
+  live card under the greeting — working on N jobs, the top two with their
+  state. While it's off: a one-time "Busy? Let AI pick for you" card.
+- `app/agent.tsx`, the agent's own screen: a hero with its status and promises
+  (weighs as they arrive, you hire with one tap, never pays on its own); "Your
+  jobs" — a card per job with a Watching → Weighing → Pick track, a countdown
+  bar ("Decides by 4:30 PM · 12 min left"), the pick's reason, and "This job"
+  controls; "How it chooses" — the settings.
+- A job's applicants: a dock at the bottom with the orb, the state and a live
+  countdown; tap for that job's card and controls. (Replaces the old
+  "Hire Using AI" button and its popup.)
+- Profile → Settings → Hiring agent.
+
+**Lock screen and notification shade** (`services/agentBoard.ts`, Android):
+one group, "Your hiring agent", with a summary ("Working on 3 jobs · 1 pick
+ready") and a notification per job: its headline, a system chronometer
+counting down to when it decides (ticks with no push), a progress bar, and
+buttons (See the pick / Agent). Quiet channel, updated in place without a
+sound; a pick or "needs you" makes that job's own line alert on a separate
+channel. Done, paused or off: the line goes. The server sends a job's status
+only when it changes (`customer_agent_jobs.last_status`), as a data push with
+no title/body (`send_silent_status`, Android only, not in the notification
+list) — an older app ignores it. The minute sweep tells the phone when a job
+it was told about is hired, expired or cancelled (`finished_since_told`). The
+app re-syncs the whole board whenever it loads the agent, so a missed push
+never leaves a stale line. The customer can turn the live board off (picks
+still alert). Channels are "private": the phone's own lock-screen privacy
+setting decides whether job titles show there. iOS shows every push as an
+alert, so quiet updates aren't sent there; picks arrive as ordinary
+notifications. The proper iOS answer is a Live Activity (a native widget
+extension) — not built.
+
+**Changing it mid-way:**
+- Settings: edits are held until Save; the save bar says how many open jobs
+  will be re-checked and that a pick made before stays until it's confirmed or
+  replaced. Saving any real change looks at every open job again
+  (`look_soon_at_open_jobs`); those jobs show RECHECKING until it has.
+- One job: pause it, or give it its own patience (Fastest / Balanced / Best /
+  Yours) — `PUT /jobs/{id}/agent`, `customer_agent_jobs.paused/patience`.
+  Pausing closes its open pick; any change looks again soon.
+- A look already thinking when the rules changed doesn't write its verdict:
+  before writing, it checks `rules_changed_since` (settings `updated_at`, the
+  job's `override_at`) against its own start, and looks again shortly. The
+  same pick again isn't a new notification.
+
+To deploy: run migrations 130, 131, 132 and 133; the `celery_beat` and `celery_ai_now` workers
 already exist and pick the new tasks up on restart.
