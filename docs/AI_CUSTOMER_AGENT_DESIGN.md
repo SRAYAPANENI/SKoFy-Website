@@ -419,5 +419,28 @@ extension) — not built.
   job's `override_at`) against its own start, and looks again shortly. The
   same pick again isn't a new notification.
 
+**Review of §12 (2026-12-11).** Fixed before deploy:
+- A finished, paused or off job's line stayed in the shade (the phone dropped
+  it from its list but never removed the notification).
+- Tapping the group's summary cancelled it, and Android takes every job's line
+  with a cancelled summary; a cold start from a job's line cancelled that line.
+  Agent taps now open the screen and leave the board alone.
+- Two pushes arriving together could lose a line (both rewrote the stored
+  board): the board's changes now run one at a time.
+- A deadline that had passed was shown as now, so a job waiting with no
+  applicants read "any moment now" for ever and each look sent a "new"
+  status; past, it shows no countdown. The phone's countdown only runs while
+  it weighs (nobody applied: nothing to decide).
+- After a re-check kept the same pick, the next applicant brought "Re-checking
+  with your new settings" back: a look that began after the change counts as
+  the re-check (`last_run_at`).
+- A Save that changed nothing bumped `updated_at` and threw away a look under
+  way; now only a real change does.
+- A closed job was told "done" twice (by its look, then the sweep).
+- A failed status announce left the session unusable for the reply.
+- The headline no longer names the pick: the agent screen, the dock and the
+  notification read the same; the pick's own alert names them when they can
+  be.
+
 To deploy: run migrations 130, 131, 132 and 133; the `celery_beat` and `celery_ai_now` workers
 already exist and pick the new tasks up on restart.
