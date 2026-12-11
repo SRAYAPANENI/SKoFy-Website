@@ -475,9 +475,17 @@ a job without its own limit and without a usual one isn't booked ("Set a
 limit for this job…"). It can still be changed after the hire, for the quote.
 `GET /jobs/{id}/agent/limit`, `PUT /jobs/{id}/agent` `spend_limit`.
 
-**Where it's set**: a "Let it book for me" card right under the agent's main
-switch (Book for all my jobs / Only suggest), the spending limits directly
-under it — not only inside each profession's row, where nobody found them.
+**Where it's set** (migration 136, `customer_agent_settings.default_mode`):
+"How it chooses" asks one question — *What should it do?* — **Suggest** (it
+picks, you tap Hire) or **Book for me** (it hires and pays within your
+limits; "Hands-off" in the code). That main choice covers every kind of job,
+including ones never posted; before, any profession not set apart fell back
+to Suggest, so "book everything" quietly didn't. The limits sit right under
+it while Book for me is used anywhere. *Different for some kinds of job* is
+folded at the bottom: the professions the customer has posted, each Off /
+Suggest / Book for me; only those set differently from the main choice are
+kept (`by_profession`). An older app that doesn't send `default_mode` leaves
+it as it is.
 
 **Hiring alone** (`app/services/customer_agent_autopilot.py`). When a look
 picks someone on a Hands-off job (and the customer hasn't undone a hire on
@@ -552,5 +560,5 @@ a provider leaving after the agent's hire — 61 checks.
 **Not built**: unattended jobs (location + photos instead of the code) —
 they need provider-app screens and the lawyer; quiet hours; learned habits.
 
-To deploy: run migrations 130 to 135; the `celery_beat` and `celery_ai_now` workers
+To deploy: run migrations 130 to 136; the `celery_beat` and `celery_ai_now` workers
 already exist and pick the new tasks up on restart.
