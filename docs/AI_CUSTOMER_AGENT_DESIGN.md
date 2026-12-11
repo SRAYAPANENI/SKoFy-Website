@@ -442,5 +442,74 @@ extension) — not built.
   notification read the same; the pick's own alert names them when they can
   be.
 
-To deploy: run migrations 130, 131, 132 and 133; the `celery_beat` and `celery_ai_now` workers
+## 13. Phase 2: hiring and paying alone (built 2026-12-11, migration 134, switched off)
+
+Behind `CUSTOMER_AGENT_AUTONOMY_ENABLED` (default **off**) until the lawyer
+(LEGAL_QUESTIONS.md §18) and the phase-1 numbers (50 decided picks, 80%
+followed) say yes. Off: "Hands-off" can't be chosen, a profession already set
+to it is suggest-only, nothing is paid or texted, the app shows phase 1.
+
+**What the customer sets** (agent screen → How it chooses):
+- Per kind of job: Off · Suggest · **Hands-off** (`by_profession` value `HIRE`).
+- Spending limits: per job and per month (both needed before it spends
+  anything; up to $5,000), with a meter of this month's use.
+- Undo window: none, 5, 10 or 30 minutes after it hires.
+- Accept quotes for me (off by default).
+- Someone at home: name, mobile, "they agreed to get texts", and text them
+  every job's code — or choose job by job.
+Kept in `customer_agent_autonomy` (deleted when the account is anonymised).
+`GET/PUT /customers/me/agent/autonomy`.
+
+**Hiring alone** (`app/services/customer_agent_autopilot.py`). When a look
+picks someone on a Hands-off job (and the customer hasn't undone a hire on
+that job), the same look, still holding the job's lock:
+1. checks the limits are set and a saved card exists — otherwise it sends the
+   ordinary pick with why ("Set your spending limits…", "Add a card…");
+2. hires through `JobService.hire(…, spend_cap=room)`, where `room` is the
+   tighter of the job's and the month's remaining limit. The cap is checked
+   inside `_finalize_hire`, where the price is decided
+   (`agent_autonomy.charge_at_hire`: visiting fee or booking with a trip's
+   waiting cap, the customer's fee, and "buy it for me" shopping money; credit
+   not counted). Over it: `OverAgentLimitError`, nothing is hired, the pick
+   goes to the customer with "$X is over your $Y limit per job";
+3. records the hire in `agent_actions` with its undo deadline;
+4. pays each charge from the saved card (`pay_with_saved_card`), each one
+   checked again and reserved under a per-customer advisory lock so two jobs
+   paying at once can't both fit the month. A payment that doesn't go through
+   (limit used meanwhile, card needs 3-D Secure, decline) is marked FAILED and
+   the customer pays in the app, as after any hire;
+5. tells the customer "Hired for you — Sam for Fix sink — $41.20 paid from
+   your card. Undo within 10 min." (`agent_hired`).
+
+**Undo** (`POST /jobs/{id}/agent/undo`): inside the window and before the
+provider sets off or arrives — free for both. The provider is let go ("doesn't
+count against you"), every charge is cancelled or refunded in full, the job
+takes applicants again even with nobody waiting (`keep_open`), and the agent
+only suggests on that job from then on (`customer_agent_jobs.may_act`). The
+hired job's screen (tracking and details) shows "Hired by your agent", what
+it paid and Undo with a live countdown. Past the window it's an ordinary
+cancel with the usual terms.
+
+**Quotes**: when a provider quotes a Hands-off job and the customer allowed
+quotes, the model checks it (`QUOTE_SYSTEM_PROMPT`: matches the job, not
+padded, no paying outside the app; the provider's text fenced as data) and
+code checks the limits on the whole commitment (quote + fee). Fine and within
+them: accepted, paid, confirmed — "Quote accepted for you", with the model's
+reason. Otherwise the customer decides (the usual "Invoice ready" already
+reached them) and is told why. No answer from the model is never an
+acceptance. Repeat bookings keep their own rule. Added work and tips are
+always the customer's.
+
+**The code**: never answered by the agent. Wherever a code the customer
+hands over is issued (arrival, check-in, drop-off, care hand-back),
+`code_relay.relay_code` sends it to the trusted person by text — only with a
+number they confirmed agreed, once per code, if the job's choice or their
+usual says so. The per-job choice is on each job's agent card and on the
+hired job's screen (`PUT /jobs/{id}/agent` `code_to_contact`; a request
+without it leaves it be).
+
+**Not built**: unattended jobs (location + photos instead of the code) —
+they need provider-app screens and the lawyer; quiet hours; learned habits.
+
+To deploy: run migrations 130, 131, 132, 133 and 134; the `celery_beat` and `celery_ai_now` workers
 already exist and pick the new tasks up on restart.

@@ -386,7 +386,8 @@ days (`LOGIN_HISTORY_DAYS`) and deleted when the account is anonymised.
 
 ## 18. An AI agent acting for the customer (added 2026-12-11)
 
-Designed, not built: [AI_CUSTOMER_AGENT_DESIGN.md](AI_CUSTOMER_AGENT_DESIGN.md).
+Built 2026-12-11 and switched off (`CUSTOMER_AGENT_AUTONOMY_ENABLED`) until these are answered:
+[AI_CUSTOMER_AGENT_DESIGN.md](AI_CUSTOMER_AGENT_DESIGN.md) §13. Unattended jobs aren't built.
 An AI agent hires a provider and pays from the customer's saved card, within
 limits the customer sets.
 
@@ -405,4 +406,12 @@ limits the customer sets.
   that leak through names or photos?
 - **Unattended jobs** started without the customer's code, using location
   and photos instead. Does that change liability for damage or theft?
-
+- **Texting a code to someone the customer names** (built, §13). The customer
+  ticks "They agreed to get texts from Dodorez", and each text says who asked
+  and offers STOP. Is the customer's word enough consent under the TCPA for
+  a person who isn't our user, or must that person confirm by text first?
+  Is the code (which lets someone start work in a home) safe to send by SMS?
+- **The undo window.** A hire is free to undo for up to 30 minutes, until the
+  provider sets off. The provider is told it doesn't count against them, but
+  is paid nothing. Is that fair to a provider who turned down other work in
+  those minutes?
