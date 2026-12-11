@@ -240,9 +240,18 @@ How it runs:
   `customer_agent_jobs`, taken by a sweep every minute (`FOR UPDATE SKIP
   LOCKED`): no long Celery countdowns, which a Redis broker can deliver twice
   or drop. At most `CUSTOMER_AGENT_MAX_RUNS_PER_JOB` (20) looks per job.
-- **Deadline.** `CUSTOMER_AGENT_LEAD_MINUTES` (90) before a booked time, or
-  `CUSTOMER_AGENT_ASAP_DECIDE_MINUTES` (45) after an as-soon-as-possible job
-  was posted.
+- **Deadline.** `CUSTOMER_AGENT_LEAD_MINUTES` (90) before a booked time;
+  otherwise set by the customer's patience preset (`PATIENCE_WINDOWS`):
+
+  | Preset | As soon as possible: decide within | Booked: decide at most this long after posting |
+  |---|---|---|
+  | Fastest (`FAST`) | 20 min | 2 hours |
+  | Balanced (default) | 45 min | 24 hours |
+  | Best match (`BEST`) | 90 min | no cap (up to the booked time less the lead) |
+
+  The model is told the preset too: Fastest prefers a solid applicant now,
+  Best match waits for clearly strong ones. Choosing Best match in the app
+  also sets 4.5★ and up, unless the customer already chose a minimum.
 - **What the model sees.** The job, the customer's wishes, the timing (time
   used, minutes left, how many invited providers are still deciding and how
   many of them score higher than the best applicant), and up to 12 applicants
@@ -266,11 +275,25 @@ How it runs:
 - **Wishes** are checked by the model when saved; refused, or not checkable
   (model down), they aren't saved.
 - **Off switches.** `CUSTOMER_AGENT_ENABLED=false` stops it for everyone.
-  Each customer's own switch is in the sheet. Direct requests are left alone.
+  Each customer's own switch is in the sheet, and a switch per profession
+  (`by_profession`, e.g. off for Electrician): the professions the customer
+  posts for are offered. A job of a profession turned off gets no looks and
+  any open pick is closed. Direct requests are left alone.
+- **Admin dashboard** (`/hiring-agent` in the portal, `dashboard.view`;
+  `GET /customer-agent/admin/stats?days=`): the share of decided picks
+  customers followed (hired the pick ÷ hired the pick + someone else + "not
+  this one"), overall and by profession; customers with it on; looks; how
+  often the model's answer couldn't be used; the latest picks with their
+  reasons. It says when the numbers are enough to discuss phase 2: at least
+  50 decided picks and 80% followed. Those are the bar, along with the lawyer.
 
-Not in phase 1: answering providers' questions (there's no chat before a
-hire yet, so it needs one first), per-job-type settings, presets, learned
-habits, auto-hire and auto-pay. The outcome rating (the customer's review of
+Added 2026-12-11 (migration 131): patience presets, per-profession on/off,
+the admin dashboard. Presets are about patience, not autonomy, while it only
+suggests; "Hands-off" (hires alone) arrives with phase 2, as a third
+per-profession value (HIRE) that this version reads as suggest-only.
+
+Not built yet: answering providers' questions (there's no chat before a
+hire yet, so it needs one first), learned habits, auto-hire and auto-pay. The outcome rating (the customer's review of
 the hired provider) isn't written back to the decision yet.
 
 **Tested against real Groq (2026-12-11, `openai/gpt-oss-120b`):** 8 made-up
@@ -283,8 +306,12 @@ reviews when they're the only one. Wishes: refuses gender, age, name/origin and
 "pay without asking me"; allows pets, parking, a business with a team. A
 decision takes 1–10 seconds. Two fixes came from it: the model writes
 "Applicant B" where the code expected "B" (both accepted now), and distances
-are sent in miles. Run `scripts/eval_customer_agent.py` again whenever
+are sent in miles. With presets (44 checks): Fastest picks a decent
+applicant early while Best match waits, 3/3 each; once in 3 runs, at 90% of
+the time with a stronger provider still deciding, Balanced waited instead of
+suggesting. That's allowed (the deadline forces a decision), only a little
+later. Run `scripts/eval_customer_agent.py` again whenever
 `CUSTOMER_AGENT_MODEL` or `GROQ_MODEL` changes.
 
-To deploy: run migration 130; the `celery_beat` and `celery_ai_now` workers
+To deploy: run migrations 130 and 131; the `celery_beat` and `celery_ai_now` workers
 already exist and pick the new tasks up on restart.
