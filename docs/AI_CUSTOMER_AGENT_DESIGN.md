@@ -743,8 +743,10 @@ Inspecting ○ Quote ○ Working ○ Done", a progress bar, on the lock screen
 dismissable once done, cancelled or disputed. A job the agent hired wears the
 agent's face (`assets/images/agent-notification.png`), the rest Dodorez's mark.
 Steps follow the job's shape: an inspection job has a quote step, a trip
-pick-up and drop-off, online "In session", at the provider's place "Handed
-over". Chats, picks, rating reminders and calls stay their own notifications
+pick-up and drop-off, online "In session"; at the provider's place "Checked
+in", or for something left in their care (custody ITEM / LIVING_BEING) "In
+their care" → "Handed back" (`checked_in_at`, `handover_at` — never
+`handed_over_at`, which is a business passing the job to another member). Chats, picks, rating reminders and calls stay their own notifications
 (`NOT_TRACKED`). A reopened, cancelled or expired job's tracker goes. iOS is
 unchanged: a Live Activity needs a widget extension (not built).
 Reviewed 2026-12-12: the provider finishing a job now pushes "Job done" to the
@@ -753,8 +755,12 @@ customer (it used to tell only an open chat screen, so the tracker stayed on
 A job ended on the phone (cancelled, approved) with no push: the job screen
 takes its tracker down, and so does coming back to the app (a sweep of pinned
 trackers against the jobs' status). Pushes can arrive out of order: each
-carries `track_ver` (when the job was read) and an older one never replaces a
-newer one. Codes are never in push text, so the lock screen shows none.
+carries `track_ver` (when the job was read) and `track_hire` (who was hired,
+and when): a different hire always replaces the tracker, a further step wins
+over an earlier one, a shown ended tracker is never brought back by a late
+live push, and on the same step the newer read wins. Cancelling a job in the
+app or undoing the agent's hire takes its tracker down at once. Codes are
+never in push text, so the lock screen shows none.
 
 **The agent screen keeps the job after the hire.** "After the hire" lists the
 jobs where its pick was hired (by it, or by the customer tapping Hire), with
@@ -765,7 +771,10 @@ it hands back is logged as a `quote_handed_back` decision, as well as pushed.
 Finished jobs stay two weeks ("Recently finished"; "Done. How did X do?" until
 rated). A hire since undone, or a provider who dropped out, leaves the list and
 its "why" (the pick's application must still be HIRED). Trips, online sessions
-and drop-offs at the provider's place say it their way. `GET /customers/me/agent/hires`, refreshed every 15 s on screen.
+and drop-offs at the provider's place say it their way. "Checking the quote…"
+shows only when the agent really will (the autopilot's own check: hands-off
+for the profession, the job not paused, its hire not undone, quotes allowed
+within the limits); otherwise "sent a quote". `GET /customers/me/agent/hires`, refreshed every 15 s on screen.
 
 **Why them.** `GET /jobs/{job_id}/agent/why`: the agent's reason, and how the
 chosen provider stood against everyone it weighed — rating, jobs done,
@@ -785,6 +794,7 @@ $X". Under the limits in the agent's settings.
 
 **Faster screens.** The agent's settings asked Stripe for a saved card on every
 load (~0.5 s, on the job, applicants and agent screens): now remembered in
-Redis for display (30 min if found, 2 min if not); the agent still asks Stripe
+Redis for display (30 min if found, 2 min if not; forgotten as soon as a
+payment goes through, since that card is kept); the agent still asks Stripe
 live before any charge. The rating form's facts are fetched as the job screen
 loads, so it opens complete.
