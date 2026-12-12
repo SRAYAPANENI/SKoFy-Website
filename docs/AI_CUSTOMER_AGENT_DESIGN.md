@@ -747,6 +747,14 @@ pick-up and drop-off, online "In session", at the provider's place "Handed
 over". Chats, picks, rating reminders and calls stay their own notifications
 (`NOT_TRACKED`). A reopened, cancelled or expired job's tracker goes. iOS is
 unchanged: a Live Activity needs a widget extension (not built).
+Reviewed 2026-12-12: the provider finishing a job now pushes "Job done" to the
+customer (it used to tell only an open chat screen, so the tracker stayed on
+"Working"); nobody-home completions keep their own "take a look" instead.
+A job ended on the phone (cancelled, approved) with no push: the job screen
+takes its tracker down, and so does coming back to the app (a sweep of pinned
+trackers against the jobs' status). Pushes can arrive out of order: each
+carries `track_ver` (when the job was read) and an older one never replaces a
+newer one. Codes are never in push text, so the lock screen shows none.
 
 **The agent screen keeps the job after the hire.** "After the hire" lists the
 jobs where its pick was hired (by it, or by the customer tapping Hire), with
@@ -755,7 +763,9 @@ the visit fee it paid, watching the inspection, checking / paying the quote,
 or "the quote needs you" with its reason. The reason is now kept: every quote
 it hands back is logged as a `quote_handed_back` decision, as well as pushed.
 Finished jobs stay two weeks ("Recently finished"; "Done. How did X do?" until
-rated). `GET /customers/me/agent/hires`, refreshed every 15 s on screen.
+rated). A hire since undone, or a provider who dropped out, leaves the list and
+its "why" (the pick's application must still be HIRED). Trips, online sessions
+and drop-offs at the provider's place say it their way. `GET /customers/me/agent/hires`, refreshed every 15 s on screen.
 
 **Why them.** `GET /jobs/{job_id}/agent/why`: the agent's reason, and how the
 chosen provider stood against everyone it weighed — rating, jobs done,
