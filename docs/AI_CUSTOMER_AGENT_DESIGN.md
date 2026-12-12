@@ -557,48 +557,88 @@ limit then raised, no card / declined, quote accepted and doubtful, the month
 across jobs and two jobs paying at once, the code texted, the switch off, and
 a provider leaving after the agent's hire — 61 checks.
 
-**Not built**: unattended jobs (location + photos instead of the code) —
-they need provider-app screens and the lawyer; quiet hours; learned habits.
+**Not built**: quiet hours; learned habits. Unattended jobs are §15.
 
-To deploy: run migrations 130 to 137; the `celery_beat` and `celery_ai_now` workers
+To deploy: run migrations 130 to 138; the `celery_beat` and `celery_ai_now` workers
 already exist and pick the new tasks up on restart.
 
 ## 14. Someone at the door (built 2026-12-12, migration 137)
 
 The agent still never answers a job's code (§7): if it did, the code would
-prove nothing, and a provider could start a job at an empty home. Instead the
-customer's trusted person gets two checks the tick box didn't give:
+prove nothing, and a provider could start a job at an empty home. The
+customer's trusted person gets the code instead. A first design (a code read
+back by the customer, then a `/d/<token>` link in each text) was dropped the
+same day: links and read-back codes look like the scams people are taught to
+ignore. What's built is plain texts with nothing to tap:
 
-**1. Their number is confirmed** (`services/trusted_contact.py`). The customer
-types a name and a US number, formatted as typed like sign-in. Dodorez texts
-that number one message saying who's asking, with a 6-digit code; the customer
-types in what the person reads back (`POST …/autonomy/contact/code`, then
-`…/contact/confirm`). Only then is the number kept, with the time
-(`contact_agreed_at`). That proves the number is real and the person agreed,
-which US texting rules want from them, not from the customer. Codes last 10
-minutes, 5 wrong tries; 5 sends an hour per customer and 6 a day per number.
-Saving settings can keep, rename or remove the person but never set a new
-number. Migration 137 clears every number kept on the tick alone and turns
-"text them every code" off. The name and number stay, so confirming is one tap.
+**1. They agree by replying YES** (`domain/trusted_person.py`,
+`services/trusted_person.py`). The customer types a name and a US number
+(formatted as typed, like sign-in) and taps "Ask them by text"
+(`POST …/autonomy/contact`). One text says who added them and why, and asks
+them to reply YES (or STOP). Twilio sends the reply to `POST /v1/twilio/sms`,
+checked by its signature (`core/twilio_signature.py`). A YES within 7 days
+agrees (`contact_agreed_at`), and the customer gets a push "Maria said yes".
+STOP clears it, with a push too. Until then the card shows "Waiting for YES"
+and "text them every job's code" stays off. Saving settings can keep, rename
+or remove the person, never set a new number. Limits: 5 asks an hour per
+customer, 3 a day per number. Migration 137 adds `contact_asked_at` and clears
+every number that was only ticked, turning "text them every code" off.
 
-**2. They're at the door** (`services/door_check.py`, `api/door_links.py`).
-When a code is issued and it goes to them (`code_relay.relay_code`, now given
-the codes it came from), the text carries a link, `/d/<token>`, not the code.
-- Opening the link only asks "Are you at the door?". Phones preview links, and
-  a preview mustn't count as being there.
-- The button posts and shows the code, and pushes the customer "Maria is at
-  the door".
-- Nobody answering within 4 minutes gets one reminder, and the customer a push
-  with their number to call (`chase_door`).
-- After that, the customer-not-there rule (MONEY_RULES_DESIGN.md §3) takes over.
-- The link ends once the code is used, expires, or a newer text replaces it.
-- With no `PUBLIC_BASE_URL` nothing is texted: the code itself never is.
+**2. The code is texted to them directly**, with no link: "Your Dodorez
+provider is at the door. Dodorez code: 4821. Give it to them in person only.
+Dodorez will never call or text you asking for it." (`CodeRelay`). If the code
+isn't used within 4 minutes they get one reminder, and the customer a push
+"Your provider is still waiting" (`chase_code`). When it is used, the customer
+gets "Maria let your provider in". After that, the customer-not-there rule
+(MONEY_RULES_DESIGN.md §3) still applies.
 
 **Testing without Twilio.** With `SMS_TEST_OUTBOX=true` (never in production),
 these texts, and only these, are kept instead of sent. The settings card shows
-them, links tappable, so one phone can play both people
-(`GET …/autonomy/test-texts`, only the customer's own person's numbers).
-Real texts need Twilio, with a US number registered for A2P 10DLC.
+them and has "Reply YES as them" / "Reply STOP" buttons
+(`GET …/autonomy/test-texts`, `POST …/autonomy/test-reply`), so one phone can
+play both people. Real texts need Twilio, a US number registered for A2P
+10DLC, `PUBLIC_BASE_URL` set, and the number's incoming-message webhook
+pointed at `<PUBLIC_BASE_URL>/v1/twilio/sms`.
 
-Not built: replying YES by text (needs Twilio's incoming webhook), and
-unattended jobs (§7, after the lawyer).
+## 15. Nobody will be home (built 2026-12-12, migration 138)
+
+For work that needs nobody there, the customer can say so instead of finding
+someone. Photos at the address stand in for the code. This is what §7 called
+unattended jobs, built only for jobs where no one goes inside:
+
+**Which jobs** (`domain/nobody_home.py` `why_not`). Deliveries, unless they
+carry a living being, and quoted work at the customer's place with nothing
+left in the provider's care, by an outdoor profession: lawn care, gardening,
+gutters, pressure washing, snow, windows, pools, ponds, driveways, outdoor
+lighting, land clearing, pet waste, bins, junk removal, car detailing, mobile
+tyres. `NOBODY_HOME_PROFESSIONS` (comma-separated) replaces that list.
+Anything inside the home waits for the lawyer.
+
+**The customer** turns it on in the job (`PUT /v1/jobs/{id}/nobody-home`,
+customer app `NobodyHomeCard`), agreeing that the provider won't go in and
+that the photos and a hold stand in for being there. It can change until the
+provider arrives. The provider gets a push when it changes.
+
+**The provider** (provider app `components/service-room/nobody-home-step.tsx`):
+- On arrival, one photo at the address, location checked, starts the visit in
+  place of the code (`POST …/nobody-home/arrive`). Then the usual report and
+  quote.
+- At the end, 1 to 6 photos of the finished work complete the job
+  (`…/finish`). Photos used on another job are refused. A vision model checks
+  the first photo matches the job; if it can't tell, the customer is told it
+  couldn't be matched. "Mark as completed" is refused without them.
+- A delivery: the drop-off photo, then "Left at the door" (`…/leave-at-door`)
+  instead of the code.
+
+**The pay** is held `NOBODY_HOME_HOLD_HOURS` (24) after completion
+(`settlement_for(..., pay_due)`). The customer sees the photos and either taps
+"Looks good — pay now" (`…/approve`) or reports a problem, which is the usual
+dispute. The 30-minute settle sweep releases it once the hold has passed.
+
+Tested against a real Postgres (migrations 137–138, 18 checks): the old
+ticked number cleared, the ask with no link, YES agreeing and a YES after 7
+days ignored, STOP, the code texted and chased, an outdoor job qualifying and
+a plumber refused, the photos saved, pay held then approved.
+
+To deploy: run migrations 130 to 138. Set `SMS_TEST_OUTBOX=true` on a test
+server without Twilio.
