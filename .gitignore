@@ -1,0 +1,15 @@
+# This repo is public: nothing below belongs in it.
+
+# Deploy and build archives (backend source, admin builds)
+*.tgz
+
+# App signing keys
+*.keystore
+*.jks
+
+# Crash dumps and build logs
+*.log
+*.stackdump
+
+# Local Claude Code settings
+.claude/
