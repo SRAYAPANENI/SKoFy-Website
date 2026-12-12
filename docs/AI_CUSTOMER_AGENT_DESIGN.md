@@ -546,6 +546,11 @@ fenced with their other text, and the minutes spent inspecting, and asks when
 the quote doesn't follow from them. Without a saved card the customer is told,
 not left to guess.
 
+Decided 2026-12-12 (owner): added work during a job stays the customer's to
+approve, even on Book for me, and an accepted quote has no undo window. The
+held payment and disputes protect the customer, and the provider can start
+straight away.
+
 **The code**: never answered by the agent. Wherever a code the customer
 hands over is issued (arrival, check-in, drop-off, care hand-back),
 `code_relay.relay_code` sends it to the trusted person by text — only with a
