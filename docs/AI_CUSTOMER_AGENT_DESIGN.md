@@ -530,7 +530,9 @@ started, Undo is gone.
 **Quotes**: when a provider quotes a Hands-off job and the customer allowed
 quotes, the model checks it (`QUOTE_SYSTEM_PROMPT`: matches the job, not
 padded, no paying outside the app; the provider's text fenced as data) and
-code checks the limits on the whole commitment (quote + fee). Fine and within
+code checks the limits on what is still to pay: the quote less the visiting
+fee already paid at the hire (`visit_credit.py`), with its fee — the visit
+itself is already counted, so it isn't counted twice. Fine and within
 them: accepted, paid, confirmed — "Quote accepted for you", with the model's
 reason. Otherwise the customer decides (the usual "Invoice ready" already
 reached them) and is told why. No answer from the model is never an
