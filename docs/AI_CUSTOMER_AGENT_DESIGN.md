@@ -649,6 +649,12 @@ provider arrives. The provider gets a push when it changes.
 "Looks good — pay now" (`…/approve`) or reports a problem, which is the usual
 dispute. The 30-minute settle sweep releases it once the hold has passed.
 
+**Guards added on re-checking (2026-12-12):** "Customer not here" is refused
+on these jobs, since the customer agreed to be out and the visiting fee mustn't
+go on that. Editing the job's skills into a kind that needs someone to let the
+provider in turns it off. The arrival photo is refused if it was used on
+another job, like the after photos.
+
 Tested against a real Postgres (migrations 137–138, 18 checks): the old
 ticked number cleared, the ask with no link, YES agreeing and a YES after 7
 days ignored, STOP, the code texted and chased, an outdoor job qualifying and
