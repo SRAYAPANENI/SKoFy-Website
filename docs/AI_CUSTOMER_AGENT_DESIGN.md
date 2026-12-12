@@ -672,5 +672,43 @@ ticked number cleared, the ask with no link, YES agreeing and a YES after 7
 days ignored, STOP, the code texted and chased, an outdoor job qualifying and
 a plumber refused, the photos saved, pay held then approved.
 
-To deploy: run migrations 130 to 139. Set `SMS_TEST_OUTBOX=true` on a test
+To deploy: run migrations 130 to 140. Set `SMS_TEST_OUTBOX=true` on a test
 server without Twilio.
+
+## 16. Ratings stay the customer's (built 2026-12-12, migration 140)
+
+The agent **never rates** a provider. A rating is the customer's account of
+the work; the agent didn't see it, and with nobody home often no one did.
+Stars it made up would be fake reviews (LEGAL_QUESTIONS.md §19) and would
+inflate the ratings the ranking and the providers' fairness rest on. What it
+does instead, all in `app/domain/job_facts.py`:
+
+1. **Reminds, once.** A finished job not rated 2 hours after it's done (up to
+   7 days; `CUSTOMER_AGENT_RATE_REMIND_HOURS`, `…_WITHIN_DAYS`), for a
+   customer whose agent is on: "How did Sam do? Rate Sam for “Fix sink”. Only
+   you can — your agent won't." Nobody home: "Look at the after photos…".
+   Every 15 minutes (`remind_to_rate`); `jobs.rating_reminded_at` makes it
+   once. The push (`rate_provider`) opens the job, where Rate waits.
+2. **Shows what Dodorez checked as they rate** (`GET /jobs/{id}/facts`, the
+   customer or provider of the job): by the job's shape —
+   - at the customer's place: arrived on time / early / late against the
+     booked time (or, as soon as possible, the arrival time given setting
+     off; 10 minutes' grace), inspection length and its photos (or what
+     doubts them), the arrival and after photos when nobody was home;
+   - at the provider's place: hand-over photos (arrival isn't theirs);
+   - a trip: photos at pick-up and drop-off;
+   - online: how long the session ran — who joined when isn't seen;
+   - any: time worked, a dispute raised.
+   Shown in the rating form above the stars ("What Dodorez checked"); the
+   stars stay the customer's.
+3. **Keeps a checked record beside the stars.** Over a provider's latest 50
+   finished jobs: on time X of Y visits, photo proof on X of Y jobs that call
+   for photos, disputes the customer raised (one the provider raised isn't
+   held against them). Shown on each applicant's card ("Checked by
+   Dodorez") and given to the agent's model as `checked_by_dodorez` — facts
+   it weighs with the ratings, and the same the customer sees.
+
+Checked against a real Postgres: the facts, the record, the reminder once,
+not with the agent off, not too soon or too late, not when rated — 12 checks.
+
+To deploy: run migration 140; `celery_beat` picks up `remind-to-rate`.

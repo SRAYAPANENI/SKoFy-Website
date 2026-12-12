@@ -415,3 +415,16 @@ limits the customer sets.
   provider sets off. The provider is told it doesn't count against them, but
   is paid nothing. Is that fair to a provider who turned down other work in
   those minutes?
+
+## 19. Ratings and an AI acting for the customer (added 2026-12-12)
+
+- **The agent never rates.** We decided an AI agent must not give a provider
+  stars on the customer's behalf: the FTC's 2024 rule on fake reviews covers
+  reviews that misstate the reviewer's experience. Confirm that's the right
+  line, and that a reminder to rate (sent only to customers whose agent is
+  on) is fine.
+- **Checked facts beside the stars.** Each applicant shows "On time 9 of 10
+  visits", "Photo proof on 6 of 6 jobs", "1 dispute in 12 jobs", worked out
+  from our own records and also used by the agent. Can facts like these be
+  shown to customers and used in ranking without the provider's consent, and
+  must a provider be able to see and challenge them?
