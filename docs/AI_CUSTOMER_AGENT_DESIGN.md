@@ -537,6 +537,15 @@ reached them) and is told why. No answer from the model is never an
 acceptance. Repeat bookings keep their own rule. Added work and tips are
 always the customer's.
 
+Checked 2026-12-12: a job the customer paused keeps its quote for them.
+Accepting a quote also confirms the inspection it came from, so the agent
+leaves it to the customer when they said the inspection wasn't done, or its
+evidence is flagged (too quick, reused or unrelated photos, no report)
+(`inspection_doubt`). The model gets the provider's inspection findings,
+fenced with their other text, and the minutes spent inspecting, and asks when
+the quote doesn't follow from them. Without a saved card the customer is told,
+not left to guess.
+
 **The code**: never answered by the agent. Wherever a code the customer
 hands over is issued (arrival, check-in, drop-off, care hand-back),
 `code_relay.relay_code` sends it to the trusted person by text — only with a
