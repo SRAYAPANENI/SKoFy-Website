@@ -690,7 +690,9 @@ does instead, all in `app/domain/job_facts.py`:
    Every 15 minutes (`remind_to_rate`); `jobs.rating_reminded_at` makes it
    once. At most one a day per customer (their latest job), once per repeat
    booking, and a nobody-home job only once its photos are approved or the
-   hold is over — not on top of "take a look". The push (`rate_provider`)
+   hold is over — not on top of "take a look"; only between 9 am and 8 pm
+   where the job was (New York when unknown), never to a closed account.
+   The push (`rate_provider`)
    opens the job and asks again, even after "Maybe later".
 2. **Shows what Dodorez checked as they rate** (`GET /jobs/{id}/facts`, the
    customer or provider of the job): by the job's shape —
@@ -705,7 +707,9 @@ does instead, all in `app/domain/job_facts.py`:
      finished before the drop-off photo was asked for isn't counted; a
      delivery left at the door needs no arrival or after photos);
    - online: how long the session ran — who joined when isn't seen;
-   - any: time worked, a dispute raised.
+   - any: a dispute raised; how long it took ("Worked for", "Trip took",
+     "Session ran") only for one-off work under 12 hours — elsewhere the
+     clock runs from payment or across days and would mislead.
    Shown in the rating form above the stars ("What Dodorez checked"); the
    stars stay the customer's.
 3. **Keeps a checked record beside the stars.** Over a provider's latest 50
@@ -718,8 +722,8 @@ does instead, all in `app/domain/job_facts.py`:
 
 Checked against a real Postgres: the facts, the record, the reminder once,
 not with the agent off, not too soon or too late, not when rated, one a day,
-a repeat booking once, nobody home after approval, a business's record —
-21 checks. Reviewed 2026-12-12 against the live data: older trips without a
+a repeat booking once, nobody home after approval, night where the job
+was, a closed account, a business's record — 23 checks. Reviewed 2026-12-12 against the live data: older trips without a
 drop-off photo and older jobs whose shape fails today's checks are handled.
 
 To deploy: run migration 140; `celery_beat` picks up `remind-to-rate`.
