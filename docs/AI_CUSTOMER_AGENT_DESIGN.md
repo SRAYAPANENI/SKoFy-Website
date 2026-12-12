@@ -688,15 +688,22 @@ does instead, all in `app/domain/job_facts.py`:
    customer whose agent is on: "How did Sam do? Rate Sam for “Fix sink”. Only
    you can — your agent won't." Nobody home: "Look at the after photos…".
    Every 15 minutes (`remind_to_rate`); `jobs.rating_reminded_at` makes it
-   once. The push (`rate_provider`) opens the job, where Rate waits.
+   once. At most one a day per customer (their latest job), once per repeat
+   booking, and a nobody-home job only once its photos are approved or the
+   hold is over — not on top of "take a look". The push (`rate_provider`)
+   opens the job and asks again, even after "Maybe later".
 2. **Shows what Dodorez checked as they rate** (`GET /jobs/{id}/facts`, the
    customer or provider of the job): by the job's shape —
-   - at the customer's place: arrived on time / early / late against the
-     booked time (or, as soon as possible, the arrival time given setting
-     off; 10 minutes' grace), inspection length and its photos (or what
-     doubts them), the arrival and after photos when nobody was home;
+   - at the customer's place: arrived on time / early / late, held to the
+     same time as the cancellation rules (`due_by`: the booked time or the
+     estimate made setting off, whichever is later; 10 minutes' grace; an
+     hour or more early is said, not praised), inspection length and its
+     photos ("checked" only when the photo check ran) or what doubts them,
+     the arrival and after photos when nobody was home;
    - at the provider's place: hand-over photos (arrival isn't theirs);
-   - a trip: photos at pick-up and drop-off;
+   - a trip: arrival at the pick-up, photos at pick-up and drop-off (a trip
+     finished before the drop-off photo was asked for isn't counted; a
+     delivery left at the door needs no arrival or after photos);
    - online: how long the session ran — who joined when isn't seen;
    - any: time worked, a dispute raised.
    Shown in the rating form above the stars ("What Dodorez checked"); the
@@ -704,11 +711,15 @@ does instead, all in `app/domain/job_facts.py`:
 3. **Keeps a checked record beside the stars.** Over a provider's latest 50
    finished jobs: on time X of Y visits, photo proof on X of Y jobs that call
    for photos, disputes the customer raised (one the provider raised isn't
-   held against them). Shown on each applicant's card ("Checked by
+   held against them). A business applicant shows the business's record,
+   every member's jobs, as with its rating. Shown on each applicant's card ("Checked by
    Dodorez") and given to the agent's model as `checked_by_dodorez` — facts
    it weighs with the ratings, and the same the customer sees.
 
 Checked against a real Postgres: the facts, the record, the reminder once,
-not with the agent off, not too soon or too late, not when rated — 12 checks.
+not with the agent off, not too soon or too late, not when rated, one a day,
+a repeat booking once, nobody home after approval, a business's record —
+21 checks. Reviewed 2026-12-12 against the live data: older trips without a
+drop-off photo and older jobs whose shape fails today's checks are handled.
 
 To deploy: run migration 140; `celery_beat` picks up `remind-to-rate`.
