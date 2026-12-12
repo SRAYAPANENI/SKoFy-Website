@@ -654,7 +654,10 @@ home? Outdoor work and deliveries without you" (`nobody_home_default`). On,
 every job posted that qualifies starts with nobody home on, and a job edited
 into such work turns it on (edited out of it, off). The customer can still
 turn it off in the job until the provider arrives. Only while Book for me is
-available. Off, the same place says where to turn it on in a job. Editing a
+available and the agent is on. Off, the same place says where to turn it on
+in a job. Someone at home (with this switch) shows whenever the agent is on,
+on Suggest too — it's about letting providers in, not spending; with the agent
+off it's hidden, and neither it nor the codes to their person act. Editing a
 job's skills now also sets its main skill to the first (as posting does),
 since its profession is read from it.
 
