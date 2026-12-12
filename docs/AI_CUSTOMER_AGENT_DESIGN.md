@@ -649,6 +649,15 @@ provider arrives. The provider gets a push when it changes.
 "Looks good — pay now" (`…/approve`) or reports a problem, which is the usual
 dispute. The 30-minute settle sweep releases it once the hold has passed.
 
+**Usually out (migration 139):** a switch under Someone at home, "Nobody
+home? Outdoor work and deliveries without you" (`nobody_home_default`). On,
+every job posted that qualifies starts with nobody home on, and a job edited
+into such work turns it on (edited out of it, off). The customer can still
+turn it off in the job until the provider arrives. Only while Book for me is
+available. Off, the same place says where to turn it on in a job. Editing a
+job's skills now also sets its main skill to the first (as posting does),
+since its profession is read from it.
+
 **Guards added on re-checking (2026-12-12):** "Customer not here" is refused
 on these jobs, since the customer agreed to be out and the visiting fee mustn't
 go on that. Editing the job's skills into a kind that needs someone to let the
@@ -660,5 +669,5 @@ ticked number cleared, the ask with no link, YES agreeing and a YES after 7
 days ignored, STOP, the code texted and chased, an outdoor job qualifying and
 a plumber refused, the photos saved, pay held then approved.
 
-To deploy: run migrations 130 to 138. Set `SMS_TEST_OUTBOX=true` on a test
+To deploy: run migrations 130 to 139. Set `SMS_TEST_OUTBOX=true` on a test
 server without Twilio.
