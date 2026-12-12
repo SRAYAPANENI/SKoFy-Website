@@ -560,5 +560,45 @@ a provider leaving after the agent's hire — 61 checks.
 **Not built**: unattended jobs (location + photos instead of the code) —
 they need provider-app screens and the lawyer; quiet hours; learned habits.
 
-To deploy: run migrations 130 to 136; the `celery_beat` and `celery_ai_now` workers
+To deploy: run migrations 130 to 137; the `celery_beat` and `celery_ai_now` workers
 already exist and pick the new tasks up on restart.
+
+## 14. Someone at the door (built 2026-12-12, migration 137)
+
+The agent still never answers a job's code (§7): if it did, the code would
+prove nothing, and a provider could start a job at an empty home. Instead the
+customer's trusted person gets two checks the tick box didn't give:
+
+**1. Their number is confirmed** (`services/trusted_contact.py`). The customer
+types a name and a US number, formatted as typed like sign-in. Dodorez texts
+that number one message saying who's asking, with a 6-digit code; the customer
+types in what the person reads back (`POST …/autonomy/contact/code`, then
+`…/contact/confirm`). Only then is the number kept, with the time
+(`contact_agreed_at`). That proves the number is real and the person agreed,
+which US texting rules want from them, not from the customer. Codes last 10
+minutes, 5 wrong tries; 5 sends an hour per customer and 6 a day per number.
+Saving settings can keep, rename or remove the person but never set a new
+number. Migration 137 clears every number kept on the tick alone and turns
+"text them every code" off. The name and number stay, so confirming is one tap.
+
+**2. They're at the door** (`services/door_check.py`, `api/door_links.py`).
+When a code is issued and it goes to them (`code_relay.relay_code`, now given
+the codes it came from), the text carries a link, `/d/<token>`, not the code.
+- Opening the link only asks "Are you at the door?". Phones preview links, and
+  a preview mustn't count as being there.
+- The button posts and shows the code, and pushes the customer "Maria is at
+  the door".
+- Nobody answering within 4 minutes gets one reminder, and the customer a push
+  with their number to call (`chase_door`).
+- After that, the customer-not-there rule (MONEY_RULES_DESIGN.md §3) takes over.
+- The link ends once the code is used, expires, or a newer text replaces it.
+- With no `PUBLIC_BASE_URL` nothing is texted: the code itself never is.
+
+**Testing without Twilio.** With `SMS_TEST_OUTBOX=true` (never in production),
+these texts, and only these, are kept instead of sent. The settings card shows
+them, links tappable, so one phone can play both people
+(`GET …/autonomy/test-texts`, only the customer's own person's numbers).
+Real texts need Twilio, with a US number registered for A2P 10DLC.
+
+Not built: replying YES by text (needs Twilio's incoming webhook), and
+unattended jobs (§7, after the lawyer).
