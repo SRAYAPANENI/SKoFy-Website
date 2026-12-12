@@ -729,3 +729,52 @@ was, a closed account, a business's record — 23 checks. Reviewed 2026-12-12 ag
 drop-off photo and older jobs whose shape fails today's checks are handled.
 
 To deploy: run migration 140; `celery_beat` picks up `remind-to-rate`.
+
+## 17. After the hire, on the lock screen, and why (built 2026-12-12, no migration)
+
+**One live notification per hired job (Android).** Every push about a hired
+job now carries its steps (`app/domain/job_progress.py`, added in
+`notification_tasks._send_push_notification`, only to the job's customer):
+`track_steps`, `track_at`, `track_ended`, `track_title`, `track_provider`,
+`track_agent`. The app (`services/jobTracker.ts`) draws one notification per
+job, updated in place, like a delivery order: "✓ Hired ✓ On the way ●
+Inspecting ○ Quote ○ Working ○ Done", a progress bar, on the lock screen
+(public visibility, high importance), pinned while the job is going and
+dismissable once done, cancelled or disputed. A job the agent hired wears the
+agent's face (`assets/images/agent-notification.png`), the rest Dodorez's mark.
+Steps follow the job's shape: an inspection job has a quote step, a trip
+pick-up and drop-off, online "In session", at the provider's place "Handed
+over". Chats, picks, rating reminders and calls stay their own notifications
+(`NOT_TRACKED`). A reopened, cancelled or expired job's tracker goes. iOS is
+unchanged: a Live Activity needs a widget extension (not built).
+
+**The agent screen keeps the job after the hire.** "After the hire" lists the
+jobs where its pick was hired (by it, or by the customer tapping Hire), with
+the job's steps and what the agent is doing now (`app/domain/agent_after_hire.py`):
+the visit fee it paid, watching the inspection, checking / paying the quote,
+or "the quote needs you" with its reason. The reason is now kept: every quote
+it hands back is logged as a `quote_handed_back` decision, as well as pushed.
+Finished jobs stay two weeks ("Recently finished"; "Done. How did X do?" until
+rated). `GET /customers/me/agent/hires`, refreshed every 15 s on screen.
+
+**Why them.** `GET /jobs/{job_id}/agent/why`: the agent's reason, and how the
+chosen provider stood against everyone it weighed — rating, jobs done,
+price, distance, verified skills, past work for this customer — counted by
+code (`app/domain/agent_pick_review.py`) from the applicants as the decision
+recorded them, never the model's say-so; the others in a small table; what
+Dodorez checked on their recent jobs. The provider's name only after the
+hire. Shown on a picked job's card, the hire panel and each "After the hire" card.
+
+**Budget hint.** `GET /customers/me/agent/budget-guide`: for each profession
+the customer books, what jobs usually cost around their latest job (the price
+guide's middle half of agreed quotes within 40 km, a year); with too few,
+providers' hourly rates — shown, never turned into a limit. A per-job limit
+that covers the dearest profession's usual high end with room for a dearer
+quote and the fee (`suggest_job_limit`), within the monthly limit, with "Use
+$X". Under the limits in the agent's settings.
+
+**Faster screens.** The agent's settings asked Stripe for a saved card on every
+load (~0.5 s, on the job, applicants and agent screens): now remembered in
+Redis for display (30 min if found, 2 min if not); the agent still asks Stripe
+live before any charge. The rating form's facts are fetched as the job screen
+loads, so it opens complete.
