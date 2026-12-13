@@ -1006,7 +1006,15 @@ round (up to 3). (*Changed 2026-12-13, after testing:* a read message was
 made theirs ("seen") — but customers open the chat from the notification and
 move on, and the provider got no reply. Reading no longer stops it; only
 their answer or their typing does. Late/on-the-way news they've read isn't
-pushed to them again; a question only they can answer still is.) — the open chat tells
+pushed to them again; a question only they can answer still is.)
+*Review 2026-12-13:* the label and the agent's own words used the chat's
+display name, which stands in "Someone" for a profile without a name — so
+"Someone's Rez (AI)" and "I've passed this to Someone"; they now use the
+profile name itself (`ChatRepository.profile_name`), as the rename card does.
+The app reads the name kept on the phone before any agent reply is put into
+words (`agentRequest`), so a screen opened from a notification doesn't keep
+"Rez". The price hint finds "near you" from the latest job, else the saved
+address (default first), so a customer who hasn't posted yet sees prices. — the open chat tells
 the server what it showed them (`{"type": "read"}` on the job socket, at most
 once a second, foreground only; also makes the sender's read ticks right),
 and their typing is noted in the same process as the wait
