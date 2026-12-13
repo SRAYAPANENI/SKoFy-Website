@@ -1014,7 +1014,25 @@ profile name itself (`ChatRepository.profile_name`), as the rename card does.
 The app reads the name kept on the phone before any agent reply is put into
 words (`agentRequest`), so a screen opened from a notification doesn't keep
 "Rez". The price hint finds "near you" from the latest job, else the saved
-address (default first), so a customer who hasn't posted yet sees prices. — the open chat tells
+address (default first), so a customer who hasn't posted yet sees prices.
+
+*Tested 2026-12-13 — "Hi" and "I have started" got no reply.* Both were
+NOTHING by the rules, and silence read as nobody there. Now a fifth kind,
+ACKNOWLEDGE, with fixed wording: a hello that opens the chat gets "Hi Sam —
+Priya will see your message soon. I can help with anything about the job
+meanwhile." (once per job — not again once the agent has written), and news
+about the work ("finished", "got the parts", "I've arrived") gets "Thanks,
+Sam — I've let Priya know." (no notice: the customer was pushed the message).
+Thanks, ok and goodbyes stay unanswered. The job's `stage` (booked / on the
+way / at the job / online, from the arrival steps) is now in what the model
+reads, so "I have started" before they've set off is ARRIVAL (on the way),
+and after they've arrived is news. A second cause of silence: gpt-oss thinks
+before it answers and the thinking counts against `max_tokens` — at 250 an
+unclear message ran out and Groq refused the cut-off reply
+(`json_validate_failed`), so no decision. Every agent decision (replies,
+quotes, added work, names, wishes) now has `MAX_TOKENS` = 800
+(`app/agents/model.py`), only a ceiling. Live check (24 messages, Groq):
+23/24 twice; the miss — "See you Tuesday" taken as a hello — is harmless. — the open chat tells
 the server what it showed them (`{"type": "read"}` on the job socket, at most
 once a second, foreground only; also makes the sender's read ticks right),
 and their typing is noted in the same process as the wait
