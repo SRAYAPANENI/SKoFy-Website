@@ -976,3 +976,18 @@ gate code, shut-off, booked time, agreed price, late, ETA, a new time, added
 work, the app's code, a phone number, thanks, a greeting, a prompt
 injection): 15/15, twice.
 
+**Reviewed 2026-12-13.** Checked safe: the job details it may give are ones
+the hired provider already sees (the exact address is hidden only from
+providers not hired, and it replies only on hired jobs); what the app sends
+back to the server is never renamed (wishes, house notes, contact name).
+Fixed: (1) it could reply to a message the customer had already read, or
+talk over them while they typed. Now a read message is theirs ("seen"), and
+while they're typing it waits another round (up to 3) — the open chat tells
+the server what it showed them (`{"type": "read"}` on the job socket, at most
+once a second, foreground only; also makes the sender's read ticks right),
+and their typing is noted in the same process as the wait
+(`note_typing`/`is_typing`). (2) The admin portal showed the agent's messages
+as the customer's own — in a dispute, support could read "I've passed this
+to Priya" or an answer as hers: they're now labelled "<customer>'s AI agent
+(not the customer)". (3) The customer's chat label said "from your notes";
+it now says "Rez replied for you".
