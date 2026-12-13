@@ -895,5 +895,15 @@ made in quiet hours now has its undo window start when the notice reaches
 them (`agent_quiet.told_at`: the end of quiet hours plus the 5-minute beat
 that sends held notices; `agent_autonomy.undo_until(..., told_at)`), and the
 notice says their own minutes. The provider loses nothing: undo still ends
-the moment they set off (`may_undo`), and they never see the window. Checked
+the moment they set off (`may_undo`), and they never see the window; the
+job's panel shows the time ("free to undo till 7:15 AM") rather than hours of
+countdown. (6) The agent's chat answer reached only whoever asked: on a
+business's job it now goes, like the customer's own message, to the asker and
+the member doing the job (live and pushed), and staff who've joined are
+pushed. (7) The app's job codes are 4 digits — under the 6-digit block — so a
+code the customer once typed in the chat could have been read back: a
+4-or-more-digit number is sent only if the house notes have it word for word
+(a gate code from the notes still goes). (8) Added work approved but not yet
+paid (by the customer, or by the agent with a card that failed) said "asks to
+add … approve it": it now says "Pay $60 for Sam's added work". Checked
 again on a real Postgres: 34 checks.
