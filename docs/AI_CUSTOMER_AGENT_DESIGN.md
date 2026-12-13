@@ -798,3 +798,81 @@ Redis for display (30 min if found, 2 min if not; forgotten as soon as a
 payment goes through, since that card is kept); the agent still asks Stripe
 live before any charge. The rating form's facts are fetched as the job screen
 loads, so it opens complete.
+
+## 18. Taking more off busy customers (built 2026-12-13, migration 141)
+
+The aim is automation for busy customers. After §17, a hired job still
+stopped for them in four places; each now has the agent's help, and none
+lets it decide what's only theirs (ratings, tips, disputes, the job's code).
+
+**1. Added work mid-job.** "Approve added work for me" (Book for me settings,
+off by default, `accept_extra_work`). When the provider asks to add work
+(`ExtraWorkService.propose` sends `agent_tasks.review_extra_work`), the agent
+checks it like a quote (`AgentAutopilot.review_extra_work`): hands-off here,
+not paused, its hire not undone, within the per-job and monthly limits (the
+amount plus the customer's fee, counted with what it already committed on
+the job), a saved card, then the model (`EXTRA_WORK_SYSTEM_PROMPT`) on
+whether it plainly belongs to the job at a fair price — the provider's words
+fenced as data. Approved: paid from the saved card into escrow and confirmed
+(the provider is told to go ahead), recorded as a `PAY` / `EXTRA_WORK`
+action. Otherwise the customer is told why ("Added work needs you"), and the
+reason is kept (`extra_work_handed_back`) for the agent screen: "Checking
+Sam's $60 added work…", "Sam asks to add $60 of work — it needs you", or
+"approved and paid the added work".
+
+**2. Answering the provider.** "Answer my provider's questions" with house
+notes (up to 1,000 characters; no phone numbers, emails or payment apps —
+checked by `off_app.scan` when saved). When the provider's side writes in a
+hired job's chat and the customer hasn't answered within
+`CUSTOMER_AGENT_ANSWER_WAIT_SECONDS` (60), the agent answers from the notes
+alone (`app/domain/agent_answers.py`, `AgentAnswers`): parking, gate, pets,
+floor, where things are. Never money, times, changes, cancelling, the app's
+job code, contact details, complaints or anything the notes don't say — it
+leaves those to the customer, who was pushed the message anyway. A reply
+with contact or payment talk, or six digits in a row, is never sent, whatever
+the model wrote. At most 5 answers a job an hour. Stored as the customer's
+side with `chat_messages.by_agent`: the provider sees it labelled
+"Priya's agent", the customer "Your agent, from your notes". It waits in the
+API process (like the call ring timers), because the reply must reach the
+open chat screens over that process's sockets; a restart loses a wait, never
+a message.
+
+**3. Keeping a good provider coming.** Repeat bookings (MONEY_RULES §13)
+needed the customer to think of setting one up. After a job rated 4★ or more,
+`agent_tasks.offer_repeat` (`AgentRepeat.offer`) offers once — only when
+their own history shows a rhythm: two or more finished jobs of that skill
+in 120 days, the usual gap giving weekly (≤10 days), every 2 weeks (≤21) or
+monthly (≤45). Not for deliveries, a business's jobs, a repeat visit, a
+dispute refunded to the customer (no completion time), or a provider they
+already book regularly. "Keep Sam every 2 weeks?" on the agent screen for
+30 days: "Set it up" opens the usual repeat-booking sheet on that rhythm (they
+choose the day and send it; the provider accepts), "Not now" stops it.
+Also fixed: a repeat visit the regular provider couldn't take goes to other
+providers, and its quote was checked by nobody (the series only pays its own
+provider's, the agent skipped every repeat visit). The agent now checks a
+repeat visit's quote unless the regular provider is doing it.
+
+**4. Quiet hours.** For any customer with the agent (not only Book for me):
+Off, 9pm–7am, 10pm–7am or 11pm–8am, in the phone's time zone
+(`customer_agent_settings.quiet_from/quiet_to/timezone`,
+`PUT /customers/me/agent/quiet-hours`, saved apart from the other settings
+so open jobs aren't looked at again). Everything the agent tells the customer
+now goes through `notify_customer` → `deliver_agent_notice`: in quiet hours
+it's held (`customer_agent_notices`) and `send_held_agent_notices` (every 5
+minutes) sends it when they end — one notice as it was, several as one
+summary ("While you were away: 3 updates", opening the agent screen). Never
+held: a notice about a job where a provider is with it now (inspecting, a
+quote waiting, working) — someone is waiting on the customer. Held notices
+go when the account is anonymised.
+
+Endpoints: `GET /customers/me/agent/repeat-offers`,
+`POST /jobs/{id}/agent/repeat-offer/dismiss`, `GET/PUT
+/customers/me/agent/quiet-hours`; `PUT /customers/me/agent/autonomy` takes
+`accept_extra_work`, `answer_providers`, `house_notes` (left out: kept).
+
+**Checked against a real Postgres** (migration 141 up, down and up again):
+the settings round-trip, quiet hours on a customer with no agent row yet
+(the agent stays off), notices held and taken once in order, added work on
+the agent screen with its reason, the agent's chat answer stored, labelled,
+never twice, and logged, repeat-offer history ignoring refunded disputes, an
+offer gone once they book that provider regularly — 33 checks.
