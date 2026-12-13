@@ -1001,8 +1001,12 @@ the hired provider already sees (the exact address is hidden only from
 providers not hired, and it replies only on hired jobs); what the app sends
 back to the server is never renamed (wishes, house notes, contact name).
 Fixed: (1) it could reply to a message the customer had already read, or
-talk over them while they typed. Now a read message is theirs ("seen"), and
-while they're typing it waits another round (up to 3) — the open chat tells
+talk over them while they typed. While they're typing it waits another
+round (up to 3). (*Changed 2026-12-13, after testing:* a read message was
+made theirs ("seen") — but customers open the chat from the notification and
+move on, and the provider got no reply. Reading no longer stops it; only
+their answer or their typing does. Late/on-the-way news they've read isn't
+pushed to them again; a question only they can answer still is.) — the open chat tells
 the server what it showed them (`{"type": "read"}` on the job socket, at most
 once a second, foreground only; also makes the sender's read ticks right),
 and their typing is noted in the same process as the wait
