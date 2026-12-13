@@ -890,7 +890,10 @@ amount, still waiting). (2) Quiet hours held "your provider is still waiting"
 while the provider stood at the door (above). (3) A provider whose account is
 closing was still offered. (4) "Checking the quote…" / "Checking … added
 work…" stayed for ever if the check's task failed or the worker was down: it
-shows for 10 minutes (`REVIEW_GRACE`), then says it needs them. Known and
-kept: a "Hired for you" held overnight lets its undo window pass unseen —
-quiet hours are the customer's choice; undoing later is cancelling. Checked
+shows for 10 minutes (`REVIEW_GRACE`), then says it needs them. (5) A "Hired for you" held overnight let its undo window pass unseen: a hire
+made in quiet hours now has its undo window start when the notice reaches
+them (`agent_quiet.told_at`: the end of quiet hours plus the 5-minute beat
+that sends held notices; `agent_autonomy.undo_until(..., told_at)`), and the
+notice says their own minutes. The provider loses nothing: undo still ends
+the moment they set off (`may_undo`), and they never see the window. Checked
 again on a real Postgres: 34 checks.
