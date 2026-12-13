@@ -21,6 +21,13 @@ to validate with 10–20 real providers before launch.
 - "On the way" means actually travelling: half the visiting fee needs the
   provider to be at least 0.3 km closer than when they set off (migration 070);
   unknown location gets the benefit of the doubt.
+- The visiting fee comes before the visit (2026-12-13): until it's held for the
+  hired provider, the provider app shows "Waiting for the visiting fee — don't
+  set off" in place of "I'm here" and the code (`visit_fee_paid` on the job,
+  for visits started by a code), the server refuses "I'm here" as well as the
+  code, and paying it pushes the provider "Visiting fee paid — you can set
+  off" (`visit_fee_paid`). Before, the provider saw the code step first and
+  every code request failed.
 - After an inspection report, a cancel doesn't reopen the job to other
   applicants — the visiting fee settles on that report's proof, which a reopen
   would wipe. The customer reposts.
