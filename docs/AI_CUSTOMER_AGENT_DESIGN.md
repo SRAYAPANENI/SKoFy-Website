@@ -843,8 +843,9 @@ needed the customer to think of setting one up. After a job rated 4★ or more,
 their own history shows a rhythm: two or more finished jobs of that skill
 in 120 days, the usual gap giving weekly (≤10 days), every 2 weeks (≤21) or
 monthly (≤45). Not for deliveries, a business's jobs, a repeat visit, a
-dispute refunded to the customer (no completion time), or a provider they
-already book regularly. "Keep Sam every 2 weeks?" on the agent screen for
+dispute refunded to the customer (no completion time), a provider they
+already book regularly, or one whose account is closing (a standing offer
+goes too — "Set it up" would refuse it). "Keep Sam every 2 weeks?" on the agent screen for
 30 days: "Set it up" opens the usual repeat-booking sheet on that rhythm (they
 choose the day and send it; the provider accepts), "Not now" stops it.
 Also fixed: a repeat visit the regular provider couldn't take goes to other
@@ -862,7 +863,9 @@ it's held (`customer_agent_notices`) and `send_held_agent_notices` (every 5
 minutes) sends it when they end — one notice as it was, several as one
 summary ("While you were away: 3 updates", opening the agent screen). Never
 held: a notice about a job where a provider is with it now (inspecting, a
-quote waiting, working) — someone is waiting on the customer. Held notices
+quote waiting, working) or on the way, at the door or checked in (still
+ACCEPTED then — "your provider is still waiting") — someone is waiting on the
+customer. Held notices
 go when the account is anonymised.
 
 Endpoints: `GET /customers/me/agent/repeat-offers`,
@@ -876,3 +879,18 @@ the settings round-trip, quiet hours on a customer with no agent row yet
 the agent screen with its reason, the agent's chat answer stored, labelled,
 never twice, and logged, repeat-offer history ignoring refunded disputes, an
 offer gone once they book that provider regularly — 33 checks.
+
+**Reviewed 2026-12-13.** Fixed: (1) the provider could withdraw added work and
+send a bigger amount while the model was reading the first — the agent would
+have paid the new amount, unchecked. It now claims the request in one step
+(`ExtraWorkRepository.claim`: PROPOSED → ACCEPTED only at the amount and
+proposal it read), with its spending record, so only one approval ever pays;
+a quote is re-read the same way after the spending lock (same invoice, same
+amount, still waiting). (2) Quiet hours held "your provider is still waiting"
+while the provider stood at the door (above). (3) A provider whose account is
+closing was still offered. (4) "Checking the quote…" / "Checking … added
+work…" stayed for ever if the check's task failed or the worker was down: it
+shows for 10 minutes (`REVIEW_GRACE`), then says it needs them. Known and
+kept: a "Hired for you" held overnight lets its undo window pass unseen —
+quiet hours are the customer's choice; undoing later is cancelling. Checked
+again on a real Postgres: 34 checks.
