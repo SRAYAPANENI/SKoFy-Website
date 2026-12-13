@@ -28,6 +28,16 @@ to validate with 10–20 real providers before launch.
   code, and paying it pushes the provider "Visiting fee paid — you can set
   off" (`visit_fee_paid`). Before, the provider saw the code step first and
   every code request failed.
+  Follow-ups the same day: the no-show timer counts from when the fee was
+  paid, not from the hire, and doesn't run while it's unpaid
+  (`no_show.set_off_clock`) — a provider told not to set off can't be removed
+  for not setting off. The paid notice is worded for where the job is
+  (`domain/visit_fee.fee_paid_notice`: "they can come with their code now" at
+  the provider's place, "ask for their code" once arrived). The customer is
+  reminded once, `VISIT_FEE_REMIND_MINUTES` (10) after hiring ("Pay the
+  visiting fee", `visit_fee_due`, in the 5-minute unpaid-bookings task); no
+  timer releases the provider — they may give up waiting, and doing so
+  while the fee is unpaid records no lapse.
 - After an inspection report, a cancel doesn't reopen the job to other
   applicants — the visiting fee settles on that report's proof, which a reopen
   would wipe. The customer reposts.
@@ -569,7 +579,11 @@ without it). Each job has one request; it can be asked again after a
 `TIP_DAYS` (7). Suggested amounts are 10/15/20% of the job, or $5/$10/$20 on
 a small one, and the customer can type their own ($1–$500). The provider
 gets all of it: no provider fee, no customer fee. It's paid on as soon as
-it's held. Tips are offered after rating and in Job history.
+it's held. Tips are offered with the rating, when the job is done (and from
+the rating reminder) — not again as a button on Job history (2026-12-13:
+a customer who wanted to tip did so then). Job history shows Guarantee only
+while it can be claimed or has a claim to follow (`guarantee_open` on the
+job list).
 
 **What a job usually costs nearby** (`app/domain/price_guide.py`). The
 middle half (25th–75th percentile) of accepted quotes for the same skill
