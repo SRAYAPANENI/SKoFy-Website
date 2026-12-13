@@ -593,6 +593,23 @@ mislead. It appears on the post-a-job summary. Beside a quote, a quote more
 than 25% above the range is pointed out ("ask what it includes, or
 counter").
 
+**Saved cards — Payment methods** (`app/domain/saved_cards.py`,
+`SavedCardService`, customer app Profile → Payment methods; 2026-12-13).
+Stripe keeps the cards on the customer's Stripe Customer; Dodorez stores none.
+A card is saved the first time the customer pays in the app, or added from
+Payment methods without paying (a SetupIntent, `usage=off_session`). The
+screen lists each card (brand, last 4, expiry, expired), marks the
+**default**, makes another the default (the Stripe Customer's
+`invoice_settings.default_payment_method`) and removes one. The default is
+what pays while the customer is away — regular bookings and Book for me
+(`PaymentService.pay_with_saved_card`, `has_saved_card`). With no default
+chosen, or it expired or removed, the first current card pays, and the screen
+marks that one as the default, so what it says is what's charged (before this,
+the first card Stripe listed was charged, expired or not). Removing the last
+card warns what stops paying itself (`relies_on`: regular bookings, Book for
+me); payments already made aren't touched. With test keys, "Add test card"
+saves Stripe's test Visa. The agent's "No saved card yet" links here.
+
 **Ways to pay** (`app/domain/payment_methods.py`). The card always works,
 with Apple Pay and Google Pay. Bank payment (ACH) is offered for the job
 price or added work from `ACH_MIN_AMOUNT`. `EXTRA_PAYMENT_METHODS` turns on
