@@ -607,8 +607,20 @@ chosen, or it expired or removed, the first current card pays, and the screen
 marks that one as the default, so what it says is what's charged (before this,
 the first card Stripe listed was charged, expired or not). Removing the last
 card warns what stops paying itself (`relies_on`: regular bookings, Book for
-me); payments already made aren't touched. With test keys, "Add test card"
-saves Stripe's test Visa. The agent's "No saved card yet" links here.
+me); payments already made aren't touched — a hold on the card is still
+taken and refunds still go back to it (checked on Stripe). With test keys
+(the server's), "Add test card" saves Stripe's test Visa. The agent's "No
+card it can pay with yet" links here.
+
+Stripe doesn't merge a card saved twice: every checkout saves the card used,
+so a card typed again — and Stripe's test card, on every test payment — is
+another saved copy with the same fingerprint. The screen shows one entry per
+card (`one_per_card`), Remove takes every copy, and after each payment held
+(and whenever the list finds copies) `tidy_saved_cards` (Celery) removes the
+older copies, keeping each card's newest current one and moving the default
+onto it, so Stripe's checkout sheet lists each card once too. A default that
+expired but was reissued (same number, new expiry) pays with its current
+copy, not some other card. An expired card can't be made the default.
 
 **Ways to pay** (`app/domain/payment_methods.py`). The card always works,
 with Apple Pay and Google Pay. Bank payment (ACH) is offered for the job
