@@ -940,3 +940,39 @@ header button, the agent screen's title and the lock-screen board show the
 name; the phone keeps it (SecureStore) so notifications drawn in the
 background use it too, and it goes back to Rez on sign-out.
 
+## 20. Replying to the provider for the customer (built 2026-12-13, no migration)
+
+§18's agent answered only from the house notes and stayed silent otherwise.
+Now "Reply to my provider for me" (the same `answer_providers` switch; notes
+are optional) has the agent, a minute after the provider writes with no
+answer from the customer, read the message and do one of four things
+(`app/domain/agent_answers.py`, `AgentAnswers.answer`):
+
+- **ANSWER** from the notes **and the job itself** (`job_facts`: title,
+  description, the customer's job notes, address, drop-off address and
+  notes, the booked time in the job's own time zone, the agreed price — the
+  job's final amount or an accepted quote; never the customer's phone).
+  Confirming what the job says counts: "still 3pm Tuesday?", "$120, right?".
+  A 4+-digit number is sent only if the notes or job have it.
+- **ARRIVAL** — running late, or on the way with a time: a fixed reply
+  ("Thanks for letting us know — I've told Priya." / "Thanks — I've let Priya
+  know you're on the way.") and one notice to the customer ("Sam is running
+  about 15 min late", "Sam is on the way — about 10 min";
+  `agent_provider_arrival`, opens the chat).
+- **ASK_CUSTOMER** — changing the time, date or job, money not agreed, added
+  work, cancelling, complaints, codes, contact details, anything the notes
+  and job don't say: a fixed reply ("I've passed this to Priya — they'll
+  answer here soon.") and a notice with the question in a line ("Sam needs
+  your answer"; `agent_provider_question`, opens the chat). One hand-off until
+  the customer writes — a second question isn't passed on again. An ANSWER
+  that can't be sent as written (contact details, an unknown number) is
+  passed on instead, so the provider is never left hanging.
+- **NOTHING** — thanks, ok, greetings: no reply.
+
+The late and passed-on replies are fixed wording, not the model's. It still
+never agrees to changes, prices or times, and every reply counts toward the 5
+an hour. Checked against the live model on 15 provider messages (parking,
+gate code, shut-off, booked time, agreed price, late, ETA, a new time, added
+work, the app's code, a phone number, thanks, a greeting, a prompt
+injection): 15/15, twice.
+
