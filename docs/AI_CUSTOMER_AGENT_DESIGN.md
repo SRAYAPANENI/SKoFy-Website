@@ -907,3 +907,36 @@ code the customer once typed in the chat could have been read back: a
 paid (by the customer, or by the agent with a card that failed) said "asks to
 add … approve it": it now says "Pay $60 for Sam's added work". Checked
 again on a real Postgres: 34 checks.
+
+## 19. The customer names their agent (built 2026-12-13, migration 142)
+
+"AI agent" was hard to talk about. The agent is **Rez** (from Dodorez) until
+the customer renames it — "Rename" on the agent's settings tab
+(`AgentNameCard`, `GET/PUT /customers/me/agent/name`, kept in
+`customer_agent_settings.agent_name`; null is Rez). Saved apart from how it
+chooses, like quiet hours, so open jobs aren't looked at again.
+
+**A name is checked before it's kept** — providers see it: 2–20 letters
+(spaces, apostrophes, hyphens), nothing that sounds like Dodorez, its staff
+or an authority ("Support", "Dodorez Bot", "Police"), no contact or payment
+details (`app/domain/agent_name.check`), then the model
+(`NAME_REVIEW_PROMPT`): nothing offensive, no real brand or app (Siri,
+Alexa…), no famous person. A name the model couldn't check isn't kept ("try
+again"). Rez or blank goes back to the default without a check.
+
+**Providers always see it marked AI**: "Priya's Rez (AI)" on its chat answers,
+live, in history and pushed (`provider_label`) — no name can pass for a
+person writing.
+
+**One rule names everything.** The agent's sentences say "your agent" as a
+plain noun phrase, and `speak` turns it into the name: "Your agent's pick" →
+"Rez's pick", "Only you can — your agent won't" → "Rez won't". The server
+names its pushes (every agent notice goes through `deliver_agent_notice`,
+now the rating reminder too); the app names what it shows — every agent API
+call goes through `agentRequest` (responses and errors; what the customer
+wrote themselves — wishes, house notes, job titles — is never rewritten),
+and its own words use `speak` (`services/agentName.ts`, the same rule). The
+header button, the agent screen's title and the lock-screen board show the
+name; the phone keeps it (SecureStore) so notifications drawn in the
+background use it too, and it goes back to Rez on sign-out.
+
