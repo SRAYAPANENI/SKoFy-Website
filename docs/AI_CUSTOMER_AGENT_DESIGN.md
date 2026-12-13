@@ -785,12 +785,22 @@ Dodorez checked on their recent jobs. The provider's name only after the
 hire. Shown on a picked job's card, the hire panel and each "After the hire" card.
 
 **Budget hint.** `GET /customers/me/agent/budget-guide`: for each profession
-the customer books, what jobs usually cost around their latest job (the price
-guide's middle half of agreed quotes within 40 km, a year); with too few,
-providers' hourly rates — shown, never turned into a limit. A per-job limit
-that covers the dearest profession's usual high end with room for a dearer
+the customer books, what jobs usually cost around their latest job (the
+middle half of what finished one-skill jobs within 40 km came to in a year —
+the agreed price, however it was priced: an accepted quote or a price set up
+front, never fees or tips); with too few, providers' hourly rates — shown,
+never turned into a limit. Then, up to six in all, the professions most
+verified providers nearby work in ("Also near you"), each only with enough
+prices — the agent may book those too, so the limit is set knowing them. A
+per-job limit that covers the dearest of *their* professions' usual high end
+(a customer who hasn't booked yet: of what's near) with room for a dearer
 quote and the fee (`suggest_job_limit`), within the monthly limit, with "Use
-$X". Under the limits in the agent's settings.
+$X". A range where everyone charges the same shows one price ("$60", not
+"$60–$60"). Under the limits in the agent's settings.
+
+*2026-12-13 fix:* it counted only accepted quotes, so where jobs were priced
+up front it never had a job range or a suggestion; and it listed only
+professions already posted for.
 
 **Faster screens.** The agent's settings asked Stripe for a saved card on every
 load (~0.5 s, on the job, applicants and agent screens): now remembered in
@@ -926,7 +936,9 @@ again"). Rez or blank goes back to the default without a check.
 
 **Providers always see it marked AI**: "Priya's Rez (AI)" on its chat answers,
 live, in history and pushed (`provider_label`) — no name can pass for a
-person writing.
+person writing. The rename card shows the customer exactly that, with their
+own first name: the server sends `seen_as` (and `owner`, for the preview
+while typing) from the same rule — not a made-up example.
 
 **One rule names everything.** The agent's sentences say "your agent" as a
 plain noun phrase, and `speak` turns it into the name: "Your agent's pick" →
@@ -939,6 +951,14 @@ and its own words use `speak` (`services/agentName.ts`, the same rule). The
 header button, the agent screen's title and the lock-screen board show the
 name; the phone keeps it (SecureStore) so notifications drawn in the
 background use it too, and it goes back to Rez on sign-out.
+
+**Screens use `useSpeak()`, not `speak`.** The app runs the React Compiler,
+which keeps what a component drew until something it watches changes. A
+plain `speak(...)` reads the name from outside, so a card first drawn before
+the name loaded kept saying "Rez" (seen 2026-12-13: the header said the new
+name, the reply card still said Rez). `useSpeak()` (and `useAgentName()`)
+make the name something the component watches; plain `speak` is only for
+code outside components — notifications and API replies.
 
 ## 20. Replying to the provider for the customer (built 2026-12-13, no migration)
 
