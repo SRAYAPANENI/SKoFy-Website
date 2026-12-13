@@ -1019,9 +1019,12 @@ address (default first), so a customer who hasn't posted yet sees prices.
 *Tested 2026-12-13 — "Hi" and "I have started" got no reply.* Both were
 NOTHING by the rules, and silence read as nobody there. Now a fifth kind,
 ACKNOWLEDGE, with fixed wording: a hello that opens the chat gets "Hi Sam —
-Priya will see your message soon. I can help with anything about the job
-meanwhile." (once per job — not again once the agent has written), and news
-about the work ("finished", "got the parts", "I've arrived") gets "Thanks,
+this is Priya's assistant. I can help with anything about the job, and I'll
+pass anything else on to Priya." (once per job — not again once the agent
+has written anywhere in the chat, counted in the database, not in the last
+eight messages the model reads; and nothing it can't stand behind, like
+"she'll see it soon"), and news ("I've arrived", "I'm outside" at any stage
+— never "on the way" — or "finished", "got the parts") gets "Thanks,
 Sam — I've let Priya know." (no notice: the customer was pushed the message).
 Thanks, ok and goodbyes stay unanswered. The job's `stage` (booked / on the
 way / at the job / online, from the arrival steps) is now in what the model
@@ -1032,7 +1035,12 @@ unclear message ran out and Groq refused the cut-off reply
 (`json_validate_failed`), so no decision. Every agent decision (replies,
 quotes, added work, names, wishes) now has `MAX_TOKENS` = 800
 (`app/agents/model.py`), only a ceiling. Live check (24 messages, Groq):
-23/24 twice; the miss — "See you Tuesday" taken as a hello — is harmless. — the open chat tells
+23/24 twice; the miss — "See you Tuesday" taken as a hello — is harmless.
+*Review:* 27 messages (arrivals, Spanish hello added) 25/27 then 27/27; the
+one real miss was a passing Groq error, which gave no decision. The wrapper
+now retries a rate limit, a Groq server error or a dropped connection once
+after 1.5 s (`PASSING`), as it already did a cut-off answer — for every
+agent decision; a bad key or retired model isn't retried. — the open chat tells
 the server what it showed them (`{"type": "read"}` on the job socket, at most
 once a second, foreground only; also makes the sender's read ticks right),
 and their typing is noted in the same process as the wait
