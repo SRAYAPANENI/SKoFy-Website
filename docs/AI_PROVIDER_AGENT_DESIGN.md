@@ -138,6 +138,13 @@ It does four things in phase 1:
   pressed, or availability changes. A switch in Rez's settings hides it on
   that phone. iOS can't keep such a line: there the pushes and the Rez
   screen do it.
+- **Saving settings**: like the customer app, one bar pinned at the bottom
+  ("Your changes aren't saved yet · Undo · Save") the moment anything changes
+  (`components/agent/save-dock.tsx`) — it saves every changed section (Rez's
+  settings, then hands-off) and stops at the first refused. Team Rez's
+  screen has the same bar for the owner. Switches, quiet hours and pause
+  still save on tap. "Skills it watches" has a search box past 6 skills,
+  chosen ones first, 12 shown until "Show all", and "Watch all".
 - **Job details**: Rez's view of that job, and *Apply with this note*. Accepting
   a direct request this way hires them at once and opens the Service Room.
 - **Chat**: the draft above the message box.
