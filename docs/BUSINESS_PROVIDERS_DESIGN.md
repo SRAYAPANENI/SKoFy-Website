@@ -216,8 +216,12 @@ What the owner (and a dispatcher) can follow:
   expired and stayed that way APPLICATION_ENDED_AFTER_EXPIRY_DAYS (7):
   "Job closed" — an expired job can still hire from its applicants, or be
   reposted with them (a repost clears who was told). A sweep every 15
-  minutes claims `job_applications.outcome_told_at` so nobody hears twice;
-  jobs over before the migration count as told. A business hears once for
+  minutes marks `job_applications.outcome_told_at` (only the sweep that
+  marks a row tells it, so nobody hears twice), told in the daytime where
+  the job was (9am–8pm, like rating reminders; at night they wait unmarked).
+  Every other application on an ended job (the one hired, withdrawn, let
+  go) is marked quietly, so the partial index of unmarked rows stays small.
+  Jobs over before the migration count as told. A business hears once for
   the team (owner and dispatchers), not the member it named; a provider who
   applied for themselves gets the same push. Never who was hired or the
   price. Wording: `app/domain/application_notices.py`.
