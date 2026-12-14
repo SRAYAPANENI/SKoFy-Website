@@ -159,7 +159,9 @@ Behind `PROVIDER_AGENT_AUTONOMY_ENABLED` and the provider's own switch
 - **The beat task** `act_on_due` (every minute) claims due picks with
   `FOR UPDATE SKIP LOCKED` and applies through `JobService.bid` — the same call
   and checks as a tap, with Rez's note. Refused: back to a suggestion, and the
-  reason is pushed (`agent_pick`). Done: `agent_acted`.
+  reason is pushed (`agent_pick`). Done: `agent_acted`, and the pick is
+  marked `APPLIED` (off their suggestions, counted in the day's limit). Each
+  due item is acted on alone: one's error never stops the rest.
 - **What it may do alone** (`may_apply_alone`): apply for jobs that fit
   (`auto_apply`), up to `daily_applies` (1–30, a rolling 24 h); take a direct
   request (`auto_accept_direct`) only when nothing clashes — never in quiet
@@ -169,6 +171,9 @@ Behind `PROVIDER_AGENT_AUTONOMY_ENABLED` and the provider's own switch
   reply is routine (time, directions, what to bring); routine ones are sent,
   marked "Sam's Rez (AI)" to the customer and "Sent for you by …" to the
   provider. Anything else stays a draft. No prices or contact details, ever.
+  A message the customer's own agent wrote is only ever drafted for: two AIs
+  never talk to each other unattended (the customer's agent ignores AI
+  messages too).
 
 ## 8. Quotes, counter-offers and the report (built 2026-12-14)
 
@@ -178,7 +183,9 @@ Behind `PROVIDER_AGENT_AUTONOMY_ENABLED` and the provider's own switch
   to within 40 km (`agent_quote_drafts`). It is sent alone only if hands-off
   is on, the amount is inside their `quote_min`–`quote_max`, and not above
   the local high × `HIGH_MARGIN`; then after 2 minutes, through
-  `JobService.raise_invoice`. Otherwise it's a draft that prefills the quote
+  `JobService.raise_invoice` — after checking their range again, in case
+  they changed it in the window (no longer fits: kept for them, with why).
+  Otherwise it's a draft that prefills the quote
   form, with why it waited. No range set: it always asks. Their own quote
   marks Rez's `USED` (never sent twice); the customer saying the inspection
   isn't finished marks it `DISCARDED`, and the next report drafts afresh.
@@ -233,7 +240,11 @@ Behind `BUSINESS_ACCOUNTS_ENABLED` and `PROVIDER_AGENT_ENABLED`.
   swaps after the 2-minute stop window via `reassign_for_business`, which
   tells the new member and the customer. Nobody free: it says so and the
   dispatcher chooses. A row only stays live while the job is still ACCEPTED,
-  the same member is on it and nobody has set off.
+  the same member is on it and nobody has set off. If the member can go
+  after all (unpaused, the other booking gone), the suggestion closes; a
+  queued swap re-checks before acting ("No swap needed"). A swap that fails
+  when due looks again (someone else, or nobody). A job handed back to the
+  owner when its member left is worded "Send Ana?" — the owner only holds it.
 - **Team quote range.** A team's suggested range (shown in Use recommended
   and the hands-off form) comes from the team's own completed jobs, else
   local prices near the owner for their profession. Rez's quote drafts on a
