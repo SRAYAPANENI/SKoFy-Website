@@ -41,7 +41,11 @@ It does four things in phase 1:
   - *Pause for today* on the Rez card (`PUT /providers/me/agent/pause`,
     until their midnight, at most 36 h ahead; null resumes): no looks, no
     drafts meanwhile; picks already found stay.
-  - An older app that leaves these out of a settings save keeps them as saved.
+  - The switches and quiet hours save as they're tapped
+    (`PUT /providers/me/agent/controls`, only what's given changes), apart
+    from the settings form and its Save; the form keeps unsaved edits when
+    they do. An older app that leaves them out of a settings save keeps them.
+  - Switched off or paused since: a held push is dropped, not sent later.
 - **Code filters first, the model second.** A job is skipped by code — no
   model call — when it's for a skill they don't want watched, further than
   their distance, sooner than their notice, or can't be fitted around a job
