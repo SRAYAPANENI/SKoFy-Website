@@ -221,6 +221,23 @@ Behind `BUSINESS_ACCOUNTS_ENABLED` and `PROVIDER_AGENT_ENABLED`.
   person's.
 - On a team's job, quotes, counters and replies use the team's settings and
   are marked "ABC Plumbing's Rez (AI)".
+- **Who goes (swaps, `business_agent_swaps`, one row per job).** For a hired
+  team job that hasn't started, the member named on it may no longer be able
+  to go: left the team, leaving before it, outside their hours, no longer
+  verified, paused past its start, or booked elsewhere then
+  (`JobService.assignee_cant`). A beat sweep every 15 minutes looks 7 days
+  ahead, and a member leaving checks their jobs at once. Team Rez tries the
+  other members with the same checks a dispatcher's reassign runs
+  (`teammate_blocker`, rolled back — it changes nothing) and says "Send Ana
+  instead of Sam?". A dispatcher taps Send or Leave it; with hands-off on it
+  swaps after the 2-minute stop window via `reassign_for_business`, which
+  tells the new member and the customer. Nobody free: it says so and the
+  dispatcher chooses. A row only stays live while the job is still ACCEPTED,
+  the same member is on it and nobody has set off.
+- **Team quote range.** A team's suggested range (shown in Use recommended
+  and the hands-off form) comes from the team's own completed jobs, else
+  local prices near the owner for their profession. Rez's quote drafts on a
+  team job price from the team's past jobs, not the member's.
 
 ## 11. "Use recommended" (built 2026-12-14)
 
