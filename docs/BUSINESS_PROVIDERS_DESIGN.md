@@ -208,6 +208,13 @@ What the owner (and a dispatcher) can follow:
   - quote and payment;
   - hand-over and care updates;
   - completion and rating.
+- **Not chosen (2026-12-14):** when the customer hires someone else, or the
+  job closes with nobody hired, the owner and dispatchers get one push for
+  the team ("Not chosen this time" / "Job closed"); the member it named isn't
+  told on their own — the business applied. A provider who applied for
+  themselves gets the same push. Told at the hire, not when the job is done;
+  a hire that falls through tells them they're back in the running. Wording
+  in `app/domain/application_notices.py`; never who was hired or the price.
 - **Live location** of members on a job (§5), on one map of the whole team.
 - **Chat and calls:** the owner can read and join a job's chat, and call the
   customer. The customer is told "ABC Plumbing's team can see this chat".
