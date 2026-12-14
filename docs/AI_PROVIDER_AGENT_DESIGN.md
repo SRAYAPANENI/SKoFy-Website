@@ -44,7 +44,7 @@ It does four things in phase 1:
   inspection, MONEY_RULES_DESIGN.md). A note with an amount, a phone number,
   an email, or a way to pay outside the app is dropped (`app/domain/off_app.py`,
   plus a currency check) — the pick still shows, without a note.
-- **A cap on model calls** per provider per day (`PROVIDER_AGENT_DAILY_LOOKS`,
+- **A cap on model calls** per provider per rolling 24 hours (`PROVIDER_AGENT_DAILY_LOOKS`,
   default 60; reply drafts `PROVIDER_AGENT_DAILY_DRAFTS`, default 100). Past
   it, picks wait for the provider to look themselves.
 - **Suggest only.** Nothing is sent without the provider's tap. A note or a
@@ -68,6 +68,11 @@ It does four things in phase 1:
 - When the customer edits an open job, picks nobody acted on are removed and
   those providers' agents look again (`forget_unacted`); applied or declined
   ones stay.
+- A direct request that moves on (declined, skipped by the customer, timed
+  out) leaves the provider's list in the same commit (`_advance_or_broadcast`):
+  declined is kept as declined; skipped or timed out is forgotten, so if the
+  job later reaches them as an ordinary one Rez looks again. The list and the
+  job page show a direct pick only while the request is still theirs.
 - A pick closes when they apply, dismiss it, or the job is no longer open
   (the list hides those; they're kept as history).
 - A customer's chat message to the provider queues
