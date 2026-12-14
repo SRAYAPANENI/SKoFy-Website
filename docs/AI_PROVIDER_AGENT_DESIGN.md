@@ -28,6 +28,20 @@ It does four things in phase 1:
   preferred radius), least notice (hours), which of their skills it watches
   (empty = all), notes for replies (≤ 500 chars: tools they bring, parking,
   how they work).
+- **Their controls** (migration 144, 2026-12-14), like the customer's agent:
+  - *Find jobs for you* and *Draft chat replies*, each on or off under the
+    main switch (`picks_on`, `drafts_on`). *Your day* is always there.
+  - *Quiet hours* (Off, 9pm–7am, 10pm–7am, 11pm–8am, in their own time zone,
+    `app/domain/agent_quiet.py` shared with the customer's agent): a pick
+    found then is kept with `tell_at` instead of pushed; the sweep
+    `provider_agent_tasks.tell_held_picks` (every 5 min) sends one push per
+    provider when the quiet ends — the pick itself, or "While you were off:
+    Rez found 3 jobs" to the Picks tab (`agent_picks`) — only for picks still
+    open. The direct request's own push is never held.
+  - *Pause for today* on the Rez card (`PUT /providers/me/agent/pause`,
+    until their midnight, at most 36 h ahead; null resumes): no looks, no
+    drafts meanwhile; picks already found stay.
+  - An older app that leaves these out of a settings save keeps them as saved.
 - **Code filters first, the model second.** A job is skipped by code — no
   model call — when it's for a skill they don't want watched, further than
   their distance, sooner than their notice, or can't be fitted around a job
