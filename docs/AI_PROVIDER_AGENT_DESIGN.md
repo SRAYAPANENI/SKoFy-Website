@@ -129,12 +129,17 @@ It does four things in phase 1:
 - **Rez screen** (`app/agent.tsx` in the provider app): the agent card with
   Turn on / Turn off, *Picks* (apply / not for me), *Your day*, *Settings*.
 - **Home**: a round Rez button floating just above the rates button
-  (`RezFab`, `components/agent/agent-home-card.tsx`) — a robot, Rez's icon
-  everywhere it stands for Rez itself (the sparkle stays on text Rez wrote).
+  (`RezFab`, `components/agent/agent-home-card.tsx`). Rez's face is the
+  customer agent's animated robot (`components/agent/agent-orb.tsx`, a copy of
+  the customer app's — keep the two alike): it blinks, scans with pulse rings
+  while about to act (a queued pick), glows green with jobs waiting, greys out
+  off or paused. It's on everything Rez says or does: the button, both heroes,
+  picks, Results, the job page, chat drafts and messages it sent, the apply
+  note, the report and the quote.
   When it first shows and whenever they switch between Myself and the
   business view, it bounces and opens into "Your Rez" / "Team Rez" for a
   moment, then folds back; Team Rez also wears a small team mark. Dark with
-  a yellow robot when on, white when off (a tap offers Turn on), a small pause mark
+  a bright face when on, white with a grey one when off (a tap offers Turn on), a small pause mark
   when paused for today, a yellow count when picks are waiting. In the
   business view the same button opens Team Rez (shown to the owner while
   it's off, to set it up). It used to be a card above the jobs (2026-12-14:
