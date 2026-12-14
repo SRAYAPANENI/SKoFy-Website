@@ -208,13 +208,19 @@ What the owner (and a dispatcher) can follow:
   - quote and payment;
   - hand-over and care updates;
   - completion and rating.
-- **Not chosen (2026-12-14):** when the customer hires someone else, or the
-  job closes with nobody hired, the owner and dispatchers get one push for
-  the team ("Not chosen this time" / "Job closed"); the member it named isn't
-  told on their own — the business applied. A provider who applied for
-  themselves gets the same push. Told at the hire, not when the job is done;
-  a hire that falls through tells them they're back in the running. Wording
-  in `app/domain/application_notices.py`; never who was hired or the price.
+- **Not chosen (2026-12-14, migration 146):** applicants not hired hear it
+  only once the job is over for good — never at the hire, because they stay
+  in line if that hire falls through (they hear "You're back in the
+  running" then). Over: another provider did it (completed or disputed:
+  "Not chosen this time"), it was called off ("Job called off"), or it
+  expired and stayed that way APPLICATION_ENDED_AFTER_EXPIRY_DAYS (7):
+  "Job closed" — an expired job can still hire from its applicants, or be
+  reposted with them (a repost clears who was told). A sweep every 15
+  minutes claims `job_applications.outcome_told_at` so nobody hears twice;
+  jobs over before the migration count as told. A business hears once for
+  the team (owner and dispatchers), not the member it named; a provider who
+  applied for themselves gets the same push. Never who was hired or the
+  price. Wording: `app/domain/application_notices.py`.
 - **Live location** of members on a job (§5), on one map of the whole team.
 - **Chat and calls:** the owner can read and join a job's chat, and call the
   customer. The customer is told "ABC Plumbing's team can see this chat".
