@@ -123,6 +123,17 @@ It does four things in phase 1:
   business view the same button opens Team Rez (shown to the owner while
   it's off, to set it up). It used to be a card above the jobs (2026-12-14:
   moved, it pushed the list down); the header has no room on a narrow phone.
+- **Notification shade (Android)**: one quiet, ongoing line while Rez runs
+  (`services/rezBoard.ts`), and one for Team Rez when they run a team's —
+  like the customer's hiring agent. It says what Rez is doing: watching, the
+  jobs it picked, or "about to act for you" with the system's countdown to
+  `act_at` and a **Stop** button that works without opening the app. Gone
+  while Rez is off, paused, its picks are off, or the provider is offline.
+  Redrawn from the server when home or a Rez screen comes into view, a Rez
+  push arrives (pushes are data-only, so also in the background), Stop is
+  pressed, or availability changes. A switch in Rez's settings hides it on
+  that phone. iOS can't keep such a line: there the pushes and the Rez
+  screen do it.
 - **Job details**: Rez's view of that job, and *Apply with this note*. Accepting
   a direct request this way hires them at once and opens the Service Room.
 - **Chat**: the draft above the message box.
