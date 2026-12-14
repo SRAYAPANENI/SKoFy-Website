@@ -1089,3 +1089,18 @@ returns the next ones (keyset on hire time and job id, so ties are neither
 skipped nor repeated — checked on Postgres with 25 finished jobs in pages of
 4). The screen loads the next 20 when scrolled near the bottom. The section
 is "Finished" (no two-week cut-off).
+
+**Checked again (2026-12-14).** Four gaps found and closed:
+
+- Filled-in limits switched off with Book for me: going back to Suggest
+  puts still-suggested limits back to what was saved, so they can't be
+  saved later without the review.
+- Only the missing limit is filled in. A typed per-job amount raises the
+  month to at least that; a typed month caps the per-job amount.
+- Bad limits (per job above the month, over $5,000) show the error first
+  and don't open the review.
+- Which list a job sits in comes from its status (`finished` on each hire,
+  from `GOING_STATUSES`), not its mood. A finished job waiting for a rating
+  "needs you" but stays in Finished. Before, it showed as going and could
+  stall the page cursor. The app also stops asking if a page comes back
+  with the job it asked to start after.
