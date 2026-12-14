@@ -32,7 +32,11 @@ It does four things in phase 1:
   model call — when it's for a skill they don't want watched, further than
   their distance, sooner than their notice, or can't be fitted around a job
   they're already hired for (`app/domain/booking_clash.py`: the very rule
-  hiring them would be refused by). Only what passes goes to the model, which
+  hiring them would be refused by). Before those, every check applying itself
+  makes (`JobService.apply_blocker`, sharing `_checks_before_applying` with
+  `_apply`: verified skills, identity, paused, payouts/background/licence,
+  it reached them, already applied, vehicle, rate card, buying) — Rez never
+  suggests a job the Apply button would refuse. Only what passes goes to the model, which
   reads their wishes and the job's words. A direct request the code rules out
   is still told to them, with the reason — they have to answer it — and that
   costs no model call (kept with `model = 'rules'`, not counted in the cap).
@@ -41,7 +45,8 @@ It does four things in phase 1:
   an email, or a way to pay outside the app is dropped (`app/domain/off_app.py`,
   plus a currency check) — the pick still shows, without a note.
 - **A cap on model calls** per provider per day (`PROVIDER_AGENT_DAILY_LOOKS`,
-  default 60). Past it, picks wait for the provider to look themselves.
+  default 60; reply drafts `PROVIDER_AGENT_DAILY_DRAFTS`, default 100). Past
+  it, picks wait for the provider to look themselves.
 - **Suggest only.** Nothing is sent without the provider's tap. A note or a
   reply the provider sends is theirs — they read and could change it.
 - **Never** applies, accepts, declines, quotes, starts or completes a job by
@@ -51,15 +56,24 @@ It does four things in phase 1:
 
 - `DistributionAgent.distribute` / `distribute_remote` and a direct request
   (`JobService._advance_or_broadcast`, `create_job`) queue
-  `provider_agent_tasks.look_for_providers(job_id, provider_ids, direct)` on the
-  `ai` queue. The task keeps only providers whose agent is on.
+  `provider_agent_tasks.look_for_providers(job_id, provider_ids)` on its own
+  `provider_agent` queue (worker `celery_provider_agent`, so a busy area's
+  looks never hold up the customer's agent on `ai_now`). It keeps only
+  providers whose agent is on and fans out one `look_one` task each.
 - One look: facts → code filters → model (`PICK_PROMPT`) → checked answer →
-  `provider_agent_picks` row (one per job and provider) → a push ("Rez found a
-  job that fits" / "Rez says this direct request fits your day").
+  `provider_agent_picks` row (one per job and provider) → a push only when it
+  adds something: "Rez found a job that fits", or for a direct request (which
+  already pushed) only when Rez has a concern ("this direct request may not
+  suit you").
+- When the customer edits an open job, picks nobody acted on are removed and
+  those providers' agents look again (`forget_unacted`); applied or declined
+  ones stay.
 - A pick closes when they apply, dismiss it, or the job is no longer open
   (the list hides those; they're kept as history).
 - A customer's chat message to the provider queues
-  `provider_agent_tasks.draft_reply(job_id, message_id)`; the draft is kept per
+  `provider_agent_tasks.draft_reply(job_id, message_id)` (on `ai_now`: one
+  quick call). Only on the provider's own jobs, never a business's job (the
+  business's words aren't theirs to draft). The draft is kept per
   message (`provider_agent_drafts`) and sent to the open chat over the socket
   (`agent_draft`). Only the latest unanswered customer message gets one; it
   goes as soon as anyone writes after it. "Use" puts it in the box.
@@ -77,7 +91,8 @@ It does four things in phase 1:
 - **Rez screen** (`app/agent.tsx` in the provider app): the agent card with
   Turn on / Turn off, *Picks* (apply / not for me), *Your day*, *Settings*.
 - **Home**: a Rez card with how many picks are waiting.
-- **Job details**: Rez's view of that job, and *Apply with this note*.
+- **Job details**: Rez's view of that job, and *Apply with this note*. Accepting
+  a direct request this way hires them at once and opens the Service Room.
 - **Chat**: the draft above the message box.
 - **Customer app**: an applicant's note shows on their applicant card, with
   contact details hidden by the server (any note, not only the agent's: the
