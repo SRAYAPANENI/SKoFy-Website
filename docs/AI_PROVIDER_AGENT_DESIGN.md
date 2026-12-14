@@ -1,6 +1,9 @@
 # The provider's agent
 
-Status: phase 1 built 2026-12-14 (migration 143), suggest-only. Same agent as
+Status: phase 1 built 2026-12-14 (migration 143), suggest-only. Hands-off,
+quotes, results and Team Rez built 2026-12-14 (migration 145, §7–§11) — acting
+alone is behind `PROVIDER_AGENT_AUTONOMY_ENABLED` (on for testing, off for
+launch until the lawyer clears it). Same agent as
 the customer's (docs/AI_CUSTOMER_AGENT_DESIGN.md): called **Rez** until the
 provider renames it, same model wrapper (`app/agents/model.py`), same decision
 log (`agent_decisions`, `agent_name = 'provider_agent'`).
@@ -123,12 +126,8 @@ It does four things in phase 1:
 
 ## 5. Added beyond the first ask (designed, not built in phase 1)
 
-1. **Quote helper** — after an inspection, drafts the quote from the report,
-   their own rates and local prices; the provider checks and sends. The
-   biggest time-saver after picks.
-2. **Do it for me** (behind `PROVIDER_AGENT_AUTONOMY_ENABLED`, off until the
-   lawyer clears it): applies alone within a daily cap, with a 2-minute undo;
-   replies alone to routine questions, marked "Sam's Rez (AI)" to the customer.
+1. **Quote helper** — built, §8.
+2. **Do it for me** — built, §7.
 3. **Missed-work coach** — weekly: jobs they were sent but missed (unavailable,
    too far, slow to apply), and what would have caught them.
 4. **Paperwork watch** — licence, insurance or ID close to expiry, payouts
@@ -143,4 +142,92 @@ It does four things in phase 1:
 - May the agent apply on its own (5.2) — and is an AI-written note on an
   application a disclosure issue? (LEGAL_QUESTIONS.md §20)
 - For team members of a business: does the owner see or control their agent?
-  Phase 1: the agent works only for the provider's own jobs, never a team's.
+  Answered by §10: a team's jobs are Team Rez's (the business's agent); a
+  member's own Rez works only their own jobs.
+
+## 7. Hands-off: acting alone (built 2026-12-14, migration 145)
+
+Behind `PROVIDER_AGENT_AUTONOMY_ENABLED` and the provider's own switch
+(`provider_agent_settings.hands_off`). The code keeps every limit
+(`app/domain/provider_agent_autonomy.py`); the model only judges fit and writes.
+
+- **It waits, then acts.** A pick it may act on is saved `QUEUED` with
+  `act_at = now + 2 min` (`UNDO`); the push says "in 2 min unless you stop
+  it". Stop (`POST /providers/me/agent/picks/{job}/stop`) turns it back into
+  an ordinary suggestion. Waiting first, not undoing after: a customer's agent
+  may hire the moment an application lands.
+- **The beat task** `act_on_due` (every minute) claims due picks with
+  `FOR UPDATE SKIP LOCKED` and applies through `JobService.bid` — the same call
+  and checks as a tap, with Rez's note. Refused: back to a suggestion, and the
+  reason is pushed (`agent_pick`). Done: `agent_acted`.
+- **What it may do alone** (`may_apply_alone`): apply for jobs that fit
+  (`auto_apply`), up to `daily_applies` (1–30, a rolling 24 h); take a direct
+  request (`auto_accept_direct`) only when nothing clashes — never in quiet
+  hours, and never for a team. In quiet hours an application waits for the
+  end of them + 2 min, so they can still stop it.
+- **Routine replies** (`auto_reply`): the reply model also says whether a
+  reply is routine (time, directions, what to bring); routine ones are sent,
+  marked "Sam's Rez (AI)" to the customer and "Sent for you by …" to the
+  provider. Anything else stays a draft. No prices or contact details, ever.
+
+## 8. Quotes, counter-offers and the report (built 2026-12-14)
+
+- **Quote.** A report with result `QUOTE` queues `draft_quote` (after the
+  report is saved and the inspection completed). The model prices from the
+  report, their own past prices for the skill (365 days) and what jobs come
+  to within 40 km (`agent_quote_drafts`). It is sent alone only if hands-off
+  is on, the amount is inside their `quote_min`–`quote_max`, and not above
+  the local high × `HIGH_MARGIN`; then after 2 minutes, through
+  `JobService.raise_invoice`. Otherwise it's a draft that prefills the quote
+  form, with why it waited. No range set: it always asks. Their own quote
+  marks Rez's `USED` (never sent twice); the customer saying the inspection
+  isn't finished marks it `DISCARDED`, and the next report drafts afresh.
+- **Counter-offers.** Accepted at or above max(quote × `counter_floor_percent`,
+  `quote_min`); declined below it — the original quote stays on offer.
+- **"Tidy with Rez"** on the report form: their rough notes written up (only
+  what they wrote), returned to them — never sent by Rez.
+- **The suggested range** (`GET …/hands-off` → `suggested`) comes from their
+  own prices, else local ones. It is offered, never saved by itself.
+
+## 9. Why applications worked or didn't (built 2026-12-14)
+
+`GET /providers/me/agent/outcomes` (and `/businesses/me/agent/outcomes`):
+the last 30 days of applications, each with what happened (hired, someone
+else hired, turned down, withdrawn, nobody hired, waiting), whether Rez
+suggested or sent it and why, and — when someone else was hired — where they
+were ahead on what the customer saw: applied sooner, lower visiting fee or
+price, higher rating, many more jobs, a note, closer, a profile photo. Only
+the direction, never the other provider's figures
+(`app/domain/agent_outcomes.py`). A quote turned down above the local range
+is said too. Reasons that come up twice or more become tips. The app's
+Results tab shows it.
+
+## 10. Team Rez — a business's agent (built 2026-12-14)
+
+Behind `BUSINESS_ACCOUNTS_ENABLED` and `PROVIDER_AGENT_ENABLED`.
+`business_agent_settings` (one per business), `business_agent_picks`.
+
+- The owner turns it on and sets it up; the owner and dispatchers use it.
+  Members never do.
+- When a job reaches the team (`TeamJobAlerts.tell` → `queue_team_looks`),
+  it finds the nearest active member verified for the skill whom every apply
+  check allows (`JobService.apply_blocker(job, member, business)`, up to 6
+  tried), then asks the model whether the job fits the team's wishes. Nobody
+  could: a rules skip, no model call. The pick names the member ("Sam is free
+  then, 3 km away"); a dispatcher applies (`BusinessJobService.apply`) or
+  swaps the member.
+- Hands-off works the same as §7, for the team (`apply_for_business`), told
+  to the owner and dispatchers. **Never a direct request** — those are the
+  person's.
+- On a team's job, quotes, counters and replies use the team's settings and
+  are marked "ABC Plumbing's Rez (AI)".
+
+## 11. "Use recommended" (built 2026-12-14)
+
+For providers (and owners) who won't set everything: one tap opens a review
+sheet with the whole set-up filled in — Rez on, picks and drafts on, quiet
+hours 10pm–7am, least notice 2 h, and hands-off (when offered) with applying
+and direct requests on, 10 a day, the quote range from their own or local
+prices (left empty if there aren't enough — then it always asks), counter
+floor 90%. Every line can be changed on the sheet; nothing is saved until
+Save. The customer app has the same (AI_CUSTOMER_AGENT_DESIGN.md §22).

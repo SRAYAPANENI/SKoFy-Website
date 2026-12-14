@@ -446,3 +446,16 @@ taps to apply, accept, decline or send.
 - **What the model reads.** It is shown the job's description (the
   customer's words) and the provider's own profile and wishes. Is a notice
   in the privacy policy enough, for both sides?
+- **Acting alone (built 2026-12-14, behind a switch).** Rez can now apply,
+  take a direct request that fits, send a quote inside the provider's range,
+  accept or decline a counter-offer and send routine chat replies (marked AI)
+  without a tap, after a 2-minute window. Is a quote or acceptance Rez sent
+  binding on the provider as their own? What must the customer be told that
+  the other side is an AI? Does it change contractor classification?
+- **Team Rez directing employees.** A business's agent chooses which member
+  goes and can apply naming them. Does an AI assigning work to employees raise
+  employment-law or scheduling-law issues (predictive scheduling, fair
+  workweek rules in some cities)?
+- **Results comparing providers.** Rez tells a provider why another was hired
+  (e.g. "their visiting fee was lower") — direction only, no figures. Is that
+  sharing another provider's information?

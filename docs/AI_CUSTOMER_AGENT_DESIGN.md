@@ -1104,3 +1104,18 @@ is "Finished" (no two-week cut-off).
   "needs you" but stays in Finished. Before, it showed as going and could
   stall the page cursor. The app also stops asking if a page comes back
   with the job it asked to start after.
+
+## 22. "Use recommended" (built 2026-12-14, no migration)
+
+For customers who won't set everything themselves. "Use recommended settings"
+on the agent's settings opens one sheet with the whole set-up filled in:
+the agent on; Book for me (when offered); spending limits — their own kept,
+missing ones from prices near them (§21's starting amounts); accepting
+quotes and added work within those limits; a 10-minute undo; replies to the
+provider from house notes; patience Balanced; applicants 4.0★ and up; quiet
+hours 10pm–7am. Every line is changeable on the sheet (switches, amounts,
+choices); it can't be saved without a monthly limit while Book for me is on,
+or with a per-job limit above the month. Nothing is saved or spent until
+they tap Save — the same rule as §21: spending limits are never applied
+silently. Their wishes, name for it, trusted person and kinds of job set
+apart are left as they are. (`components/agent/agent-recommended.tsx`.)
