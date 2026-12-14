@@ -86,6 +86,18 @@ It does four things in phase 1:
   adds something: "Rez found a job that fits", or for a direct request (which
   already pushed) only when Rez has a concern ("this direct request may not
   suit you").
+- **Catching up (2026-12-14).** A job is looked at as it reaches them, so one
+  that came while Rez was off, picks were off, it was paused or they were
+  offline would never be. Turning Rez on, picks on, resuming, saving the
+  settings (a wider distance, more skills) or going online queues
+  `catch_up_looks(provider_id)`: the open jobs in their feed or asked of them
+  directly in the last 3 days (`CATCH_UP_WITHIN`), not started, not applied
+  to, with no pick yet — newest first, at most 15 (`CATCH_UP_MAX`) — each
+  gets an ordinary `look_one`, so every check and the daily look cap apply.
+  A job added to their feed late (`DistributionAgent.catch_up`: came online,
+  into range, passed a skill) is looked at too, and reaches their team's Rez
+  if it's the first to reach the team. A pause that simply runs out at
+  midnight doesn't catch up.
 - When the customer edits an open job, picks nobody acted on are removed and
   those providers' agents look again (`forget_unacted`); applied or declined
   ones stay.
