@@ -159,9 +159,10 @@ Behind `PROVIDER_AGENT_AUTONOMY_ENABLED` and the provider's own switch
 - **The beat task** `act_on_due` (every minute) claims due picks with
   `FOR UPDATE SKIP LOCKED` and applies through `JobService.bid` — the same call
   and checks as a tap, with Rez's note. Refused: back to a suggestion, and the
-  reason is pushed (`agent_pick`). Done: `agent_acted`, and the pick is
-  marked `APPLIED` (off their suggestions, counted in the day's limit). Each
-  due item is acted on alone: one's error never stops the rest.
+  reason is pushed (`agent_pick`). Done: `agent_acted`; applying closes the
+  pick as `APPLIED` (`JobService._close_agent_pick` / `_close_team_pick`, by
+  hand or by Rez). Each due item is acted on alone: one's error never stops
+  the rest.
 - **What it may do alone** (`may_apply_alone`): apply for jobs that fit
   (`auto_apply`), up to `daily_applies` (1–30, a rolling 24 h); take a direct
   request (`auto_accept_direct`) only when nothing clashes — never in quiet
@@ -186,7 +187,8 @@ Behind `PROVIDER_AGENT_AUTONOMY_ENABLED` and the provider's own switch
   `JobService.raise_invoice` — after checking their range again, in case
   they changed it in the window (no longer fits: kept for them, with why).
   Otherwise it's a draft that prefills the quote
-  form, with why it waited. No range set: it always asks. Their own quote
+  form, with why it waited. No range set: it always asks. Changing a queued
+  quote in the form stops it (it's theirs to send), as the push promises. Their own quote
   marks Rez's `USED` (never sent twice); the customer saying the inspection
   isn't finished marks it `DISCARDED`, and the next report drafts afresh.
 - **Counter-offers.** Accepted at or above max(quote × `counter_floor_percent`,
