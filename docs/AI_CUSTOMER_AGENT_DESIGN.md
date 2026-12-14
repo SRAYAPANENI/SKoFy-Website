@@ -1049,3 +1049,43 @@ as the customer's own — in a dispute, support could read "I've passed this
 to Priya" or an answer as hers: they're now labelled "<customer>'s AI agent
 (not the customer)". (3) The customer's chat label said "from your notes";
 it now says "Rez replied for you".
+
+## 21. Starting limits, the review, and finished jobs a page at a time (built 2026-12-14, no migration)
+
+**Why.** Book for me can't hire or pay without both limits (per job and a
+month), and both started empty. A customer who chose Book for me and skipped
+the boxes got an agent that quietly kept asking. Every other setting already
+had a default; these two can't be applied silently, because they're
+permission to spend.
+
+**Starting limits** (`app/domain/agent_budget.py` `starting_limits`, the
+budget guide's `starting`). When Book for me is chosen with no limits saved
+or typed, the form fills both in, once per visit:
+
+- with prices near them: the per-job amount the budget hint already suggests,
+  and a month of about 3 such jobs, rounded up to $50, at least $400, at most
+  $5,000;
+- without: starter amounts, $150 a job and $400 a month.
+
+A note says which ("Filled in for you from what jobs cost near you" /
+"Starter limits"). A limit they type stops being a suggestion. Cleared by
+hand, they stay cleared for that visit.
+
+**The review** (`components/agent/agent-review-sheet.tsx`). Saving opens it
+when Book for me is about to start for the first time, or when limits were
+filled in for them: what it books, both limits (marked Suggested), the card
+it pays with (or "No card yet" with Add a card), the undo window, quotes,
+added work, replies to the provider and someone at home. "Looks good, save"
+saves; "Change something" goes back. That tap is the customer's agreement to
+the amounts — nothing is spent on a default they didn't see (the alternative,
+applying defaults on the server, was turned down for that reason).
+
+**Finished jobs a page at a time.** The agent screen's list used to be one
+query capped at 10 jobs in all, finished ones dropping off after 14 days:
+with many jobs, even jobs still going were hidden. Now `GET
+/customers/me/agent/hires` returns every job still going (up to 50) and the
+first 10 finished; `GET /customers/me/agent/hires/finished?before=&before_id=`
+returns the next ones (keyset on hire time and job id, so ties are neither
+skipped nor repeated — checked on Postgres with 25 finished jobs in pages of
+4). The screen loads the next 20 when scrolled near the bottom. The section
+is "Finished" (no two-week cut-off).
