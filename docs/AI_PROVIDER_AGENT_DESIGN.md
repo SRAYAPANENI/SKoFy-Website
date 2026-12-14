@@ -1,0 +1,108 @@
+# The provider's agent
+
+Status: phase 1 built 2026-12-14 (migration 143), suggest-only. Same agent as
+the customer's (docs/AI_CUSTOMER_AGENT_DESIGN.md): called **Rez** until the
+provider renames it, same model wrapper (`app/agents/model.py`), same decision
+log (`agent_decisions`, `agent_name = 'provider_agent'`).
+
+## 1. What it's for
+
+A provider's day is spent on the road and on jobs, not in the app. Work goes
+to whoever answers first, so a busy provider loses jobs while they're working.
+The agent watches for them and gets things ready; the provider decides with
+one tap.
+
+It does four things in phase 1:
+
+| | What it does | Who acts |
+|---|---|---|
+| **Job picks** | Looks at each new job that reaches them, checks it against their own rules, and says "worth applying" (with why, and a short note to the customer it wrote) or stays quiet | The provider taps *Apply with this note* (and can edit the note) |
+| **Direct requests** | When a customer asks them directly (or books them again), says whether it fits their day and rules, and why | The provider taps *Accept* or *Decline* |
+| **Reply drafts** | When a customer writes in a job's chat, drafts a reply from the job's facts and the provider's own notes | The provider taps the draft to put it in the box, edits, sends |
+| **Your day** | Today's and tomorrow's jobs in order, the drive between them, when to leave, and which ones are too tight to make | Read only |
+
+## 2. Rules the code keeps (the model never decides these)
+
+- **Off unless they turn it on.** Settings: on/off, the name, things they want
+  or won't do (in their own words, ≤ 500 chars), how far (km, default their
+  preferred radius), least notice (hours), which of their skills it watches
+  (empty = all), notes for replies (≤ 500 chars: tools they bring, parking,
+  how they work).
+- **Code filters first, the model second.** A job is skipped by code — no
+  model call — when it's for a skill they don't want watched, further than
+  their distance, sooner than their notice, or can't be fitted around a job
+  they're already hired for (`app/domain/booking_clash.py`: the very rule
+  hiring them would be refused by). Only what passes goes to the model, which
+  reads their wishes and the job's words. A direct request the code rules out
+  is still told to them, with the reason — they have to answer it — and that
+  costs no model call (kept with `model = 'rules'`, not counted in the cap).
+- **No prices.** Applying never proposes a fee (the price is set after the
+  inspection, MONEY_RULES_DESIGN.md). A note with an amount, a phone number,
+  an email, or a way to pay outside the app is dropped (`app/domain/off_app.py`,
+  plus a currency check) — the pick still shows, without a note.
+- **A cap on model calls** per provider per day (`PROVIDER_AGENT_DAILY_LOOKS`,
+  default 60). Past it, picks wait for the provider to look themselves.
+- **Suggest only.** Nothing is sent without the provider's tap. A note or a
+  reply the provider sends is theirs — they read and could change it.
+- **Never** applies, accepts, declines, quotes, starts or completes a job by
+  itself in phase 1; never reads or asks for a job's codes; never rates.
+
+## 3. How it runs
+
+- `DistributionAgent.distribute` / `distribute_remote` and a direct request
+  (`JobService._advance_or_broadcast`, `create_job`) queue
+  `provider_agent_tasks.look_for_providers(job_id, provider_ids, direct)` on the
+  `ai` queue. The task keeps only providers whose agent is on.
+- One look: facts → code filters → model (`PICK_PROMPT`) → checked answer →
+  `provider_agent_picks` row (one per job and provider) → a push ("Rez found a
+  job that fits" / "Rez says this direct request fits your day").
+- A pick closes when they apply, dismiss it, or the job is no longer open
+  (the list hides those; they're kept as history).
+- A customer's chat message to the provider queues
+  `provider_agent_tasks.draft_reply(job_id, message_id)`; the draft is kept per
+  message (`provider_agent_drafts`) and sent to the open chat over the socket
+  (`agent_draft`). Only the latest unanswered customer message gets one; it
+  goes as soon as anyone writes after it. "Use" puts it in the box.
+- *Your day* is code only (`app/domain/provider_day.py`): jobs in time order,
+  the drive from the last stop (booking_clash's estimate, the apps' own:
+  straight line × 1.35 at 22 km/h, plus 10 min to park), "leave by", and a
+  *tight* flag when the gap is shorter than the drive. Online sessions have no
+  drive. The app sends the start of the provider's own day with its offset.
+- A look is queued 10 s after the job reaches them (`LOOK_DELAY_SECONDS`), so
+  the job is committed before it's read. Applying or declining any way closes
+  the pick (`JobService._close_agent_pick`).
+
+## 4. Where the provider sees it
+
+- **Rez screen** (`app/agent.tsx` in the provider app): the agent card with
+  Turn on / Turn off, *Picks* (apply / not for me), *Your day*, *Settings*.
+- **Home**: a Rez card with how many picks are waiting.
+- **Job details**: Rez's view of that job, and *Apply with this note*.
+- **Chat**: the draft above the message box.
+- **Customer app**: an applicant's note shows on their applicant card, with
+  contact details hidden by the server (any note, not only the agent's: the
+  plain application route took a message unchecked).
+
+## 5. Added beyond the first ask (designed, not built in phase 1)
+
+1. **Quote helper** — after an inspection, drafts the quote from the report,
+   their own rates and local prices; the provider checks and sends. The
+   biggest time-saver after picks.
+2. **Do it for me** (behind `PROVIDER_AGENT_AUTONOMY_ENABLED`, off until the
+   lawyer clears it): applies alone within a daily cap, with a 2-minute undo;
+   replies alone to routine questions, marked "Sam's Rez (AI)" to the customer.
+3. **Missed-work coach** — weekly: jobs they were sent but missed (unavailable,
+   too far, slow to apply), and what would have caught them.
+4. **Paperwork watch** — licence, insurance or ID close to expiry, payouts
+   not set up: reminders before jobs are lost to it.
+5. **Repeat customers** — when a regular's usual interval comes round, a draft
+   "want me again?" message for the provider to send.
+6. **Morning summary** — one push at the start of their day: the plan, and
+   anything tight.
+
+## 6. Open questions
+
+- May the agent apply on its own (5.2) — and is an AI-written note on an
+  application a disclosure issue? (LEGAL_QUESTIONS.md §20)
+- For team members of a business: does the owner see or control their agent?
+  Phase 1: the agent works only for the provider's own jobs, never a team's.

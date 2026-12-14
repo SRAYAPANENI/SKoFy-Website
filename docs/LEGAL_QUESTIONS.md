@@ -428,3 +428,21 @@ limits the customer sets.
   from our own records and also used by the agent. Can facts like these be
   shown to customers and used in ranking without the provider's consent, and
   must a provider be able to see and challenge them?
+
+## 20. An AI agent working for the provider (added 2026-12-14)
+
+See docs/AI_PROVIDER_AGENT_DESIGN.md. Phase 1 only suggests: the provider
+taps to apply, accept, decline or send.
+
+- **A note the AI wrote.** When applying, the provider can send a short note
+  the agent drafted, after reading and perhaps changing it. Is it the
+  provider's own words once they send it, or must the customer be told an AI
+  drafted it? The same question applies to chat replies the provider sends
+  from a draft.
+- **Applying alone (not built).** If the agent later applies or replies
+  without the provider's tap (§5.2 of the design), what must the customer be
+  told, and does an agent applying for a worker affect how that worker is
+  classified (contractor vs employee)?
+- **What the model reads.** It is shown the job's description (the
+  customer's words) and the provider's own profile and wishes. Is a notice
+  in the privacy policy enough, for both sides?
