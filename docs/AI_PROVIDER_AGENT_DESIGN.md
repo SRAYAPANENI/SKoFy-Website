@@ -251,6 +251,18 @@ Behind `BUSINESS_ACCOUNTS_ENABLED` and `PROVIDER_AGENT_ENABLED`.
   and the hands-off form) comes from the team's own completed jobs, else
   local prices near the owner for their profession. Rez's quote drafts on a
   team job price from the team's past jobs, not the member's.
+- **Their own Rez and Team Rez never share a job.** The job's own work time
+  picks the side (EMPLOYER_PARTNERS_DESIGN.md): inside a member's agreed
+  hours it goes through the business — Team Rez may name them, their own Rez
+  is refused by the same apply check (`ensure_may_take_for_self`); at any
+  other time it's theirs — their own Rez may act, and naming them for the
+  business is refused (`ensure_worker`). Requests sent to them by name are
+  always theirs; customers they served for the business stay the
+  business's for a year. Both screens say so in a collapsible card
+  (`components/agent/rez-and-team.tsx`): a member's Rez screen names the
+  business and their hours; Team Rez's screen explains it for the owner.
+  Hands-off's form opens with "How it works" (suggest-only vs act, told
+  first, 2 minutes to stop).
 
 ## 11. "Use recommended" (built 2026-12-14)
 
