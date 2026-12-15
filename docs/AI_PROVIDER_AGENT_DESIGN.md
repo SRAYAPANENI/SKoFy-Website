@@ -264,14 +264,23 @@ Behind `BUSINESS_ACCOUNTS_ENABLED` and `PROVIDER_AGENT_ENABLED`.
 - The owner turns it on and sets it up; the owner and dispatchers use it.
   Members never do.
 - When a job reaches the team (`TeamJobAlerts.tell` → `queue_team_looks`),
-  it finds the nearest active member verified for the skill whom every apply
-  check allows (`JobService.apply_blocker(job, member, business)`, up to 6
-  tried), then asks the model whether the job fits the team's wishes. Nobody
+  it finds the active member verified for the skill whom every apply check
+  allows (`JobService.apply_blocker(job, member, business)`, up to 6 tried),
+  **sharing the work fairly** (2026-12-15, `BusinessAgentRepository.candidates`):
+  fewest of the team's jobs lately first — its jobs assigned to them in the last
+  7 days plus its applications naming them still open — with every 10 km away
+  (`FAIR_KM_PER_JOB`) counting like one more job, so nobody is sent across town
+  to even it out; then the better rated. Then it asks the model whether the job
+  fits the team's wishes. Nobody
   could: a rules skip, no model call. The pick names the member ("Sam is free
   then, 3 km away"); a dispatcher applies (`BusinessJobService.apply`) or
   swaps the member.
 - Hands-off works the same as §7, for the team (`apply_for_business`), told
-  to the owner and dispatchers. **Never a direct request** — those are the
+  to the owner and dispatchers. If the member it chose can't be named when
+  the window passes (booked meanwhile, applied for themselves), it names the
+  next fair choice (up to 3 tried, `NAME_ANOTHER_TRIES`) and says who; the
+  note goes along only if it doesn't name the first. Only then "Team Rez
+  couldn't apply". **Never a direct request** — those are the
   person's.
 - On a team's job, quotes, counters and replies use the team's settings and
   are marked "ABC Plumbing's Rez (AI)".
@@ -296,6 +305,16 @@ Behind `BUSINESS_ACCOUNTS_ENABLED` and `PROVIDER_AGENT_ENABLED`.
   and the hands-off form) comes from the team's own completed jobs, else
   local prices near the owner for their profession. Rez's quote drafts on a
   team job price from the team's past jobs, not the member's.
+- **The owner: one agent per job (2026-12-15).** An owner has no work hours,
+  so both hats are always theirs, and both agents used to look at every job
+  reaching them — their Rez applying as them while Team Rez applied as the
+  business naming someone else (competing with their own business), or both
+  naming them. Now, while their business is APPROVED and its Team Rez is on,
+  their own Rez leaves the jobs reaching them to Team Rez (`look` returns
+  "team"; a pick queued before is dropped when its window passes) and keeps
+  to requests sent to them by name. They can still apply as themselves by
+  hand. Their Rez screen says so (`OwnerRezAndTeam`, from the settings'
+  `team_takes`).
 - **Their own Rez and Team Rez never share a job.** The job's own work time
   picks the side (EMPLOYER_PARTNERS_DESIGN.md): inside a member's agreed
   hours it goes through the business — Team Rez may name them, their own Rez
