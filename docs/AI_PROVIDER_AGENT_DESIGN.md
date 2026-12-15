@@ -280,7 +280,9 @@ Behind `BUSINESS_ACCOUNTS_ENABLED` and `PROVIDER_AGENT_ENABLED`.
   to the owner and dispatchers. If the member it chose can't be named when
   the window passes (booked meanwhile, applied for themselves), it names the
   next fair choice (up to 3 tried, `NAME_ANOTHER_TRIES`) and says who; the
-  note goes along only if it doesn't name the first. Only then "Team Rez
+  note goes along only if it doesn't name the first, and the reason kept on
+  the pick (now the new member's) names only them — deleting an account
+  clears reasons by the pick's worker. Only then "Team Rez
   couldn't apply". **Never a direct request** — those are the
   person's.
 - On a team's job, quotes, counters and replies use the team's settings and
@@ -314,7 +316,9 @@ Behind `BUSINESS_ACCOUNTS_ENABLED` and `PROVIDER_AGENT_ENABLED`.
   their own Rez leaves the jobs reaching them to Team Rez (`look` returns
   "team"; a pick queued before is dropped when its window passes) and keeps
   to requests sent to them by name. They can still apply as themselves by
-  hand. Their Rez screen says so (`OwnerRezAndTeam`, from the settings'
+  hand — and then Team Rez stays out of that job (`owner_applied_self`, at
+  its look and again when its window passes), so the team never applies
+  against them. Their Rez screen says so (`OwnerRezAndTeam`, from the settings'
   `team_takes`). Turning Team Rez on looks at the jobs that reached the team
   in the last 3 days with no team pick or application (`team_catch_up_looks`,
   as §3's catch-up) — nobody else would; turning it off has the owner's own
