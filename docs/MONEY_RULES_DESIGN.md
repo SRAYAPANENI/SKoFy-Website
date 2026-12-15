@@ -588,10 +588,34 @@ job list).
 **What a job usually costs nearby** (`app/domain/price_guide.py`). The
 middle half (25th–75th percentile) of accepted quotes for the same skill
 within `PRICE_GUIDE_RADIUS_KM` (40 km) over `PRICE_GUIDE_DAYS` (365), from
-at least 5 quotes. With fewer, nothing is shown, because a guess would
-mislead. It appears on the post-a-job summary. Beside a quote, a quote more
-than 25% above the range is pointed out ("ask what it includes, or
-counter").
+at least 5 quotes. Beside a quote, a quote more than 25% above the range is
+pointed out ("ask what it includes, or counter").
+
+*How you'll pay* (2026-12-15, migration 147) — so the quote is never the first
+price a customer sees. On the post-a-job summary, each part of the job gets a
+box (`GET /price-guide/how-youll-pay`, `components/how-youll-pay.tsx`): how it
+is paid (priced after they see it, by the hour, a set price per visit, by the
+night or day) and what it usually comes to; for quoted work at the customer's
+place, also the usual fee to come and look (it counts toward the job). By the
+hour, with times picked, a rough total too. Where the numbers come from, in order:
+- *Nearby*: accepted quotes as above (one quoted skill); providers' own prices
+  for hourly, per-visit and stay skills (at least 3 providers, `MIN_PROVIDERS`);
+  providers' own visiting fees (at least 3). Online work skips nearby.
+- *Typical in the US* (`price_starts`), otherwise: per profession and pay
+  type, plus a row of its own for a skill well outside its profession's range
+  (a sewer line isn't a dripping tap). Several skills on one quote: at least
+  the biggest part, at most all of them; by time or visit, the highest price.
+  Seeded from `data/catalogue/price_starts.py` (the national cost guides,
+  2025–26, spot-checked), then edited in the portal (Price Guide; view
+  `dashboard.view`, edit `app_config.manage`). The customer is told which it is.
+Beside a quote, the same fallback applies, so a first job in a new area still
+gets a range and the "well above" nudge. A trip (Pickup & Delivery) has none:
+its fare is worked out from the route.
+
+The provider app names the pay type the same way: a chip on every job card and
+job page (Inspect & quote · Per hour · Set price · Per night/day · Trip fare —
+"You quote" when there's nothing to visit), and the skill list is split into
+tabs by pay type with counts (`components/pay-way.tsx`).
 
 **Saved cards — Payment methods** (`app/domain/saved_cards.py`,
 `SavedCardService`, customer app Profile → Payment methods; 2026-12-13).
