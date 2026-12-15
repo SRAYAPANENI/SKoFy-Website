@@ -604,10 +604,16 @@ hour, with times picked, a rough total too. Where the numbers come from, in orde
 - *Typical in the US* (`price_starts`), otherwise: per profession and pay
   type, plus a row of its own for a skill well outside its profession's range
   (a sewer line isn't a dripping tap). Several skills on one quote: at least
-  the biggest part, at most all of them; by time or visit, the highest price.
+  the biggest part, at most all of them — set-price or hourly skills inside a
+  quoted job count in it (hourly as 2 hours); set prices add up; by time, the
+  highest price. Nearby, several set prices aren't guided (each provider's
+  highest price wouldn't say what they add up to).
   Seeded from `data/catalogue/price_starts.py` (the national cost guides,
   2025–26, spot-checked), then edited in the portal (Price Guide; view
   `dashboard.view`, edit `app_config.manage`). The customer is told which it is.
+The fee to come and look is never shown below `MIN_VISITING_FEE` (what any
+visit costs), and a quoted trade with no usual fee gets a general $25–$75.
+Each applicant on a quoted job shows their own visit fee before hiring.
 Beside a quote, the same fallback applies, so a first job in a new area still
 gets a range and the "well above" nudge. A trip (Pickup & Delivery) has none:
 its fare is worked out from the route.
