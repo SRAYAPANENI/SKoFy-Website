@@ -270,7 +270,8 @@ Behind `BUSINESS_ACCOUNTS_ENABLED` and `PROVIDER_AGENT_ENABLED`.
   fewest of the team's jobs lately first — its jobs assigned to them in the last
   7 days plus its applications naming them still open — with every 10 km away
   (`FAIR_KM_PER_JOB`) counting like one more job, so nobody is sent across town
-  to even it out; then the better rated. Then it asks the model whether the job
+  to even it out (a member whose whereabouts aren't known comes last for work
+  at a place); then the better rated. Then it asks the model whether the job
   fits the team's wishes. Nobody
   could: a rules skip, no model call. The pick names the member ("Sam is free
   then, 3 km away"); a dispatcher applies (`BusinessJobService.apply`) or
@@ -314,7 +315,13 @@ Behind `BUSINESS_ACCOUNTS_ENABLED` and `PROVIDER_AGENT_ENABLED`.
   "team"; a pick queued before is dropped when its window passes) and keeps
   to requests sent to them by name. They can still apply as themselves by
   hand. Their Rez screen says so (`OwnerRezAndTeam`, from the settings'
-  `team_takes`).
+  `team_takes`). Turning Team Rez on looks at the jobs that reached the team
+  in the last 3 days with no team pick or application (`team_catch_up_looks`,
+  as §3's catch-up) — nobody else would; turning it off has the owner's own
+  Rez look at the jobs reaching them again. Pushes about a team's job say
+  "Team Rez", as its screens do. A team job's quote push opens the Service
+  Room for the member doing it; the owner or a dispatcher who taps it lands
+  on the job's page (the room sends anyone else there).
 - **Their own Rez and Team Rez never share a job.** The job's own work time
   picks the side (EMPLOYER_PARTNERS_DESIGN.md): inside a member's agreed
   hours it goes through the business — Team Rez may name them, their own Rez
