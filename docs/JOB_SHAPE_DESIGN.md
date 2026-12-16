@@ -116,6 +116,39 @@ comes. A code on the customer's screen ("Your order is here", "Give this
 code to your provider") must never be asked for from somewhere else —
 that's what this closes. A new on-site step uses `require_arrival` too.
 
+### 3b. A booked visit's trip opens 2 hours before it (built 2026-12-16)
+
+The Service Room opens at the hire, whenever the visit is: chat, call,
+details and cancel are there from the start. But setting off ("on the way")
+and "I'm here" wait until **2 hours before the start time**. Otherwise a
+provider could say "on the way" on Monday for Wednesday, which tells the
+customer the wrong thing and starts the trip's clocks days early.
+
+- **Held back:** visits at the customer's place with a start time. Server:
+  `app/domain/slot_window.py`, checked in `start_navigation`, `mark_arrived`
+  and `arrive_nobody_home`. A refusal has its own error code,
+  `TRIP_NOT_OPEN`. The job sends `trip_opens_at` and
+  `navigation_started_at`.
+- **A long drive opens it sooner:** for a provider far from the job, it opens
+  their drive time plus 30 minutes before the start, measured from their last
+  location. Rez's "Leave by" (the start minus the drive) therefore always
+  falls after the trip opens.
+- **Once they've set off:** "I'm here" and the nobody-home arrival are never
+  held back, even if they get there sooner than planned.
+- **Not held back:**
+  - urgent work with a deadline, since any time before the deadline is right;
+  - the provider's own place, online work, and trips (A to B), which have
+    their own steps;
+  - the customer's code, because handing it over in person is the
+    customer's own OK to start.
+- **Start early:** if the customer agreed in chat, the provider confirms it,
+  and the app sends `early=true`. This isn't offered for "Nobody will be
+  home", because nobody is there to agree.
+- **In the app:** a "Booked for …" card stands in for Navigate, "I'm here"
+  and the code. It says when they open (`services/slot-window.ts`,
+  `components/service-room/booked-slot-card.tsx`), and they open by
+  themselves at that time.
+
 ## 4. Architecture (SOLID)
 
 ### 4.1 Components
