@@ -155,6 +155,15 @@ customer the wrong thing and starts the trip's clocks days early.
   - An ask nobody answers by the time it asked for lapses. Setting off
     closes an open ask.
   - Either of them can call an agreed time off until the provider sets off.
+  - The provider can't ask for or accept a time that clashes with another
+    of their bookings, drive between included (`booking_clash.clashes`).
+  - It belongs to the provider who agreed it. When the hired provider
+    changes (a teammate takes over, the job reopens), `JobRepository.transition`
+    clears the time and cancels any open ask.
+  - Once agreed, it's the time everything else uses: the busy and clash
+    checks (`bookings_for_providers`, `available_providers_due_on_a_job`),
+    Rez's "Your day" and its chat drafts for the provider, and the
+    customer's Rez when it tells the provider when they're expected.
   - Every ask and answer is kept in `job_early_starts` (history, RESTRICT)
     for support.
   - Not for "Nobody will be home", because nobody is there to agree. The
