@@ -141,13 +141,37 @@ customer the wrong thing and starts the trip's clocks days early.
     their own steps;
   - the customer's code, because handing it over in person is the
     customer's own OK to start.
-- **Start early:** if the customer agreed in chat, the provider confirms it,
-  and the app sends `early=true`. This isn't offered for "Nobody will be
-  home", because nobody is there to agree.
-- **In the app:** a "Booked for …" card stands in for Navigate, "I'm here"
-  and the code. It says when they open (`services/slot-window.ts`,
-  `components/service-room/booked-slot-card.tsx`), and they open by
-  themselves at that time.
+- **Coming earlier needs the other side's yes** (migration 149,
+  `app/services/early_start_service.py`). The provider's word alone used to
+  be enough ("Start early", `early=true`); that's gone, and the server
+  ignores the flag.
+  - Either of them asks for an earlier time: `POST /jobs/{id}/early-start`.
+    The other accepts or keeps the booked time: `.../early-start/answer`.
+  - Once accepted, `jobs.early_start_at` is the time the trip opens from
+    (the same 2 hours / long-drive rule). `scheduled_at` doesn't change, so
+    the no-show timer still counts from the booked time.
+  - Only one ask is open per job. Asking again replaces your own; the other
+    side's must be answered first. Each side can ask 5 times per job.
+  - An ask nobody answers by the time it asked for lapses. Setting off
+    closes an open ask.
+  - Either of them can call an agreed time off until the provider sets off.
+  - Every ask and answer is kept in `job_early_starts` (history, RESTRICT)
+    for support.
+  - Not for "Nobody will be home", because nobody is there to agree. The
+    customer's agent never answers one: the customer has to be home.
+  - Pushes: `early_start_asked`, `early_start_answered`,
+    `early_start_cancelled`. The job sends `early_start` (the open ask or
+    the agreed time), and the change stamp includes the asks, so both
+    screens update within seconds.
+- **In the apps:**
+  - Provider: a "Booked for …" card stands in for Navigate, "I'm here" and
+    the code, says when they open, and they open by themselves at that time
+    (`services/slot-window.ts`,
+    `components/service-room/booked-slot-card.tsx`). The card has "Ask to
+    come earlier", the customer's ask with Accept / Keep booked time, and
+    the agreed time with "Call it off".
+  - Customer: the tracking screen's `components/early-start-card.tsx` does
+    the same from their side ("Want them earlier? Ask Sam").
 
 ## 4. Architecture (SOLID)
 
