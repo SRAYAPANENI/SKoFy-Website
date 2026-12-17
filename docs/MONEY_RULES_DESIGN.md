@@ -250,7 +250,7 @@ the provider.
 |---|---|---|
 | Cancels before setting off | 100% back; the job reopens to other applicants (built) | Counts against reliability (built) |
 | Never sets off (no-show timer, built; an urgent deadline: by an hour before it, or 15 min after the hire if later; a teammate given the job gets the grace from then, up to an hour past the first limit), or arrives more than 30 min after the booked time or the ETA they were given *(dial)* | 100% back, a free cancel, and a **$10 Dodorez credit** *(dial)*, paid by Dodorez, not the provider | Counts against reliability |
-| 3 of the above in 30 days *(dial)* | — | Paused from new jobs for 7 days |
+| 3 of the above in 30 days *(dial)* | — | Paused from new jobs: **24 hours** the first time, **3 days** the next, **7 days** after that *(dials)* |
 
 **Rules:**
 - **Dodorez takes 0% of cancellation money.** Every cent of a trip or visiting
@@ -262,6 +262,16 @@ the provider.
 - Pickup jobs already follow this shape: no cancelling once the item is
   collected, and the trip is paid on a refused pickup. The same stage table
   applies before collection.
+- **Pauses step up (built 2026-12-17, migration 150):** the pause was a flat
+  week, and a week without work for one bad month drives a provider to
+  another platform. Now the first is 24 hours; each pause in the last 90 days
+  before it makes the next longer — 3 days, then 7 (`PAUSE_STEPS_HOURS`
+  "24,72,168", `PAUSE_STEP_WITHIN_DAYS` 90). Each pause is recorded in
+  `reliability_pauses` (a provider's or a business's: began, ends, step); one
+  lifted by an admin doesn't count toward the next. A lapse during a pause
+  can lengthen it, never shorten it. Messages say how long is left ("for 23
+  more hours"), not a date, which the server would give in UTC. The
+  off-app-payment pause (§10, 30 days) is separate and unchanged.
 - **While paused (built 2026-11-18):** no new job is sent, none comes in on
   moving into range, and jobs sent before the pause leave the feed — only
   ones already applied to stay (`_INBOUND_FROM_WHERE`). The provider is told:

@@ -161,7 +161,8 @@ the state and the insurance certificate.
   it counts for the **business** (`business_lapses`, migration 126), never for
   the member or whoever decided, whose own work a pause would stop. 3 in 30
   days, or one per active member if that's more, pause the business from
-  applying for 7 days; support can lift it. The member is told, and can't
+  applying — 24 hours the first time, then 3 days, then 7 (stepped up like a
+  provider's, docs/MONEY_RULES_DESIGN.md §3); support can lift it. The member is told, and can't
   give it up themselves.
 - **No-shows and lapses** count against the business, and against the member
   inside the business (§6). Since 2026-12-02 (migration 129) a member's
