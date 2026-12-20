@@ -281,6 +281,13 @@ the provider.
   or grows, however it came about (a cancel, a no-show, lateness, a dispute or
   a guarantee claim), the provider gets a push (`provider_paused`), sent after
   the commit — callers pass the pause's end to `CancellationPolicy.tell_paused`.
+- **Told when it ends (built 2026-12-20, migration 151):** within 5 minutes of
+  a pause running out (lapses or off-app payment, provider or business) they
+  get "You can take new jobs again" (`PauseEndService`, every 5 min), with a
+  warning if one more lapse would pause them again — lapses keep counting for
+  30 days. Ended or lifted, the jobs posted meanwhile reach them and Rez
+  looks at them at once (`catch_up_after_pause`). Each end is told once (`pause_end_told_for`); one an admin lifted
+  was told then.
 - **Giving up on an unpaid visiting fee** records the cause `FEE_UNPAID`
   (2026-12-20), which isn't the provider's fault: no lapse, and not in their
   reliability score either. It used to be recorded as `PROVIDER`, which the
