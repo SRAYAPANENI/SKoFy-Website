@@ -272,6 +272,19 @@ the provider.
   can lengthen it, never shorten it. Messages say how long is left ("for 23
   more hours"), not a date, which the server would give in UTC. The
   off-app-payment pause (§10, 30 days) is separate and unchanged.
+- **Said before and after (built 2026-12-20):** the provider's cancel sheet
+  says what backing out does to their record before they confirm
+  (`GET /jobs/{id}/provider-cancel-preview`): "1 of 3…", or that it pauses
+  them and for how long; a business sees its own count. It uses the cancel's
+  own checks (`JobService._backing_out`) and rule (`reliability.lapse_warning`
+  over `pause_until`), so it can't promise something else. When a pause begins
+  or grows, however it came about (a cancel, a no-show, lateness, a dispute or
+  a guarantee claim), the provider gets a push (`provider_paused`), sent after
+  the commit — callers pass the pause's end to `CancellationPolicy.tell_paused`.
+- **Giving up on an unpaid visiting fee** records the cause `FEE_UNPAID`
+  (2026-12-20), which isn't the provider's fault: no lapse, and not in their
+  reliability score either. It used to be recorded as `PROVIDER`, which the
+  score counts.
 - **While paused (built 2026-11-18):** no new job is sent, none comes in on
   moving into range, and jobs sent before the pause leave the feed — only
   ones already applied to stay (`_INBOUND_FROM_WHERE`). The provider is told:
