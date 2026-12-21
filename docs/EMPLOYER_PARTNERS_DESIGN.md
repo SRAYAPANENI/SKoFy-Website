@@ -145,6 +145,9 @@ The owner always has both hats. A person on no team is always themselves.
   are agreed.
 - An invite from an app older than work hours offers "all the time".
 
+A change a member asks for can be checked, and agreed if the owner switches
+that on, by Team Rez (AI_PROVIDER_AGENT_DESIGN.md §12).
+
 ## 3. What each side sees (provider app)
 
 - **Someone working alone:**

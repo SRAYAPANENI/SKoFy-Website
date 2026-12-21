@@ -459,3 +459,28 @@ taps to apply, accept, decline or send.
 - **Results comparing providers.** Rez tells a provider why another was hired
   (e.g. "their visiting fee was lower") — direction only, no figures. Is that
   sharing another provider's information?
+
+## 21. Accepting people onto a team automatically (added 2026-12-21)
+
+Built and switched off for launch (accepting alone needs
+`PROVIDER_AGENT_AUTONOMY_ENABLED`): [AI_PROVIDER_AGENT_DESIGN.md](AI_PROVIDER_AGENT_DESIGN.md) §12.
+A business owner sets fixed rules (trade, rating, jobs done, hours, ID and
+background check, no recent no-shows). Someone asking to join who meets all of
+them can be added after an hour unless the owner stops it. Nobody is scored or
+ranked, no AI model takes part, and nobody is declined automatically.
+
+- **Is it an automated employment decision tool** under NYC Local Law 144,
+  Colorado's AI Act, Illinois or California rules, given it's a fixed checklist?
+  Does it matter that it only ever accepts and passes the rest to a person?
+- **Notice.** Must the person asking be told that rules may accept them, or
+  which rule sent their request to the owner? They aren't told today.
+- **Uneven effect.** Could a minimum rating, number of jobs or weekly hours
+  shut out a protected group (customers' ratings can be biased, long hours can
+  exclude carers or disabled people)? Do we or the business need to check?
+- **Whose decision is it**, the business's or Dodorez's? Does offering the
+  rules make Dodorez a joint employer or an employment agency?
+- **Background checks.** Only a check already clear counts. Is a "not clear
+  yet" shown to the owner as a reason a problem under the FCRA?
+- **Agreeing hours automatically.** Does a member's changed hours, accepted by
+  rule, raise scheduling-law or wage questions where staff are employees?
+- How long must the record of what the rules said be kept?

@@ -149,6 +149,9 @@ work around. `request()` mirrors that: a REMOVED row is reopened in place
 other status is rejected with "You already have an invite or a pending
 request with them."
 
+Team Rez can check requests against the owner's own rules, and accept those
+that fit if the owner switches that on (AI_PROVIDER_AGENT_DESIGN.md §12).
+
 ## 3. Data
 
 No new table.

@@ -348,3 +348,48 @@ and direct requests on, 10 a day, the quote range from their own or local
 prices (left empty if there aren't enough — then it always asks), counter
 floor 90%. Every line can be changed on the sheet; nothing is saved until
 Save. The customer app has the same (AI_CUSTOMER_AGENT_DESIGN.md §22).
+
+## 12. Team Rez builds the team (built 2026-12-21, migration 152)
+
+Two things waited on the owner every time: someone asking to join
+(BUSINESS_DISCOVERY_DESIGN.md §2) and a member asking for other hours
+(EMPLOYER_PARTNERS_DESIGN.md §2). Team Rez now checks both against what the
+owner said is fine, and can accept what fits.
+
+**Fixed rules decide, never a model.** Nobody is scored, ranked or compared
+(`app/domain/team_hiring.py`). **It never declines anyone**: whoever doesn't fit
+waits for the owner, with every reason ("Rated 4.2. You asked for 4.5.").
+
+| | Asking to join | A member's new hours |
+|---|---|---|
+| The owner sets | trades (a verified skill in one), lowest rating (4.5), jobs done (5), days and times that work, least hours a week (20) | the same days, times and least hours |
+| Always asked | ID verified, background check clear (so accepting never starts a paid one), not paused, no no-shows or late cancels in 90 days, on no other team | not leaving; no booked job in the way |
+| Window to stop it | 1 hour; one that would end between 9pm and 9am ends at 9am, in the time zone of the owner's hours | 10 minutes |
+| Limit | 2 people in 30 days | none |
+
+- **Four switches, all off to begin with**: check each kind, and accept each
+  kind alone. Accepting alone also needs `PROVIDER_AGENT_AUTONOMY_ENABLED`, and
+  doesn't depend on the Hands-off switch, which is about jobs. All of it only
+  while Team Rez is on. "Use recommended" (§11) turns on checking, never
+  accepting alone.
+- **Only the owner** is told, sees it and stops it, as only they can answer.
+- One notification, not two: what the rules say is added to the push about the
+  request itself (`TeamHiring.line_for`). A sweep every 15 minutes, and one when
+  the owner saves, looks again at what's waiting (a check cleared, a rating
+  rose) and tells the owner only about what newly fits.
+- **Accepting** (`team_hiring_act`, every minute) looks at everything afresh,
+  then calls `BusinessTeamService.answer_hours`, the owner's own Accept, so all
+  its checks run. The row, the business's rules and the member's offer are
+  locked until it's saved, so it happens once, for the offer that was looked
+  at, within the limit. Sending other hours is a new offer, looked at afresh.
+  Stopped or refused, it's the owner's (`LEFT`) and never retried.
+- Hours sent back on the owner's own invite are left alone: they chose that person.
+- Hours in different time zones are compared as real moments, this week and
+  half a year on (clock changes).
+- Data: `business_agent_hiring` (the rules), `business_agent_answers` (what the
+  rules said and what was done, one per offer, kept as history).
+- App: Team Rez → Settings → "Building your team"; the answer and Stop on the
+  request's page and on the Business team list.
+
+Not built: Team Rez inviting people itself, or going back and forth on hours.
+Before launch: LEGAL_QUESTIONS.md §21.
