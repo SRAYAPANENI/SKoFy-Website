@@ -349,7 +349,7 @@ prices (left empty if there aren't enough — then it always asks), counter
 floor 90%. Every line can be changed on the sheet; nothing is saved until
 Save. The customer app has the same (AI_CUSTOMER_AGENT_DESIGN.md §22).
 
-## 12. Team Rez builds the team (built 2026-12-21, migration 152)
+## 12. Team Rez builds the team (built 2026-12-21, migrations 152–153)
 
 Two things waited on the owner every time: someone asking to join
 (BUSINESS_DISCOVERY_DESIGN.md §2) and a member asking for other hours
@@ -383,6 +383,14 @@ waits for the owner, with every reason ("Rated 4.2. You asked for 4.5.").
   locked until it's saved, so it happens once, for the offer that was looked
   at, within the limit. Sending other hours is a new offer, looked at afresh.
   Stopped or refused, it's the owner's (`LEFT`) and never retried.
+- **The owner's own answer stands** (migration 153,
+  `business_members.owner_answered_at`): once they've declined or removed
+  someone, offered other hours or pressed Stop, what that person sends next is
+  the owner's to decide. For joining, however long ago; for hours, 30 days.
+  Agreeing, or the owner inviting them, clears it.
+- Switched off (the owner's switch, Team Rez, or the flag for everyone),
+  anything counting down goes back to a suggestion; on again, it gets a whole
+  new window. At the month's limit, the request says so.
 - Hours sent back on the owner's own invite are left alone: they chose that person.
 - Hours in different time zones are compared as real moments, this week and
   half a year on (clock changes).

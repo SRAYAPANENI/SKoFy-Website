@@ -24,7 +24,7 @@ A whole-project review found the issues below. **Fixed the same day** (backend; 
 **Still open:**
 - **Escrow release rule — needs a product decision.** A provider marking their own job complete is paid immediately, so a dispute after completion can't recover the money (`resolve_dispute` flags `requires_manual_refund`). Options: hold for N hours unless the customer disputes, or release on customer confirmation. `settlement_for` is where the rule goes.
 - **Admin sign-in has no second factor** (needs admin-portal screens).
-- **Launch ops** (deploy/README.md checklist): automated off-server DB backups, error monitoring/alerting (no Sentry), US region, single server.
+- **Launch ops** (deploy/README.md checklist): automated off-server DB backups, US region, single server. Error reporting is built (docs/ERROR_HANDLING.md) but off until `SENTRY_DSN` / `OPS_ALERT_WEBHOOK_URL` are set; an outside uptime check on `/v1/health` is still to set up.
 - **Single API process** — live sockets are in memory (`ws_manager`); scaling past one process needs Redis pub/sub. Cloudinary uploads still block (item 1 below).
 - **Code health**: `job_service.py` ~2,300 lines; provider `profile.tsx` 5,767 / `(tabs)/index.tsx` 3,750, customer `home.tsx` 3,150 (worse than item 6 says); two data-access styles (ORM models + ~200 raw SQL strings); the two apps share no code, so call/API fixes are made twice.
 - **Calls run inside the chat screen** (`app/chat.tsx` owns the peer connection, audio and timers in both apps). Phase 2 of docs/CALLING_SYSTEM.md kept it there (a blind rewrite was too risky); moving it to a call service would make calls survive the chat screen being closed.
