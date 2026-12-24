@@ -198,6 +198,13 @@ $X". The earnings screen shows the month's fees against the $249 cap.
   today or less ($100 job: $3 instead of $3.20; $3,000 job: $15 instead of
   $87.30). Subject to the lawyer's answer on surcharging
   ([LEGAL_QUESTIONS.md](LEGAL_QUESTIONS.md) §5).
+  **The $15 cap is for the whole job, not each payment** (decided 2026-12-24):
+  the visiting fee, a part paid at the start, the quote's payment and added
+  work all share it. A $1,000 quote after a $30 visit pays $0.90 + $14.10, not
+  $0.90 + $15 (`app/domain/fees.customer_fee`'s `already`, read by
+  `PaymentRepository.customer_fee_charged`: what the job's current payments
+  hold or paid out, less refunds pro rata — any doubt lowers the fee, never
+  raises it). Tips and the buy-for-me goods hold carry no customer fee.
 - **Bank payment (ACH) for jobs over $500,** offered as the default. Stripe
   charges at most $5, against $87 by card on a $3,000 job. Escrow already holds
   the money, so ACH's slower settlement doesn't matter.
