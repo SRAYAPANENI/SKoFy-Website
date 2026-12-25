@@ -64,6 +64,31 @@ Five layers, from cheapest to closest to real. The first four live in `skofy-bac
     That found a real bug (fixed 2026-12-25): once support put a chargeback
     on a provider, every later payout to them failed in SQL, and their
     money stayed held.
+- **Security** (built 2026-12-25) checks who may call what. The route list is
+  read from the app itself (`support/routes.py`): the guard of each route
+  comes from its own dependencies, and a body that passes validation is built
+  from its OpenAPI schema. A new route is covered the day it's added.
+  - `test_security_access.py`: every route is guarded or listed in `PUBLIC`
+    with why, and every admin route checks a permission (or is in
+    `ANY_ADMIN`). Every guarded route refuses (401) no token, junk, another
+    key's signature, `alg: none`, an expired token, a refresh token and a
+    logged-out token. Every route refuses (403) the wrong kind of person, and
+    an admin without the permission. Each public route's own lock is tested:
+    the call server's key, Stripe's and Twilio's signatures, stop tokens, the
+    web deletion code.
+  - `test_security_ownership.py`: a stranger customer and a stranger provider
+    call every job route (about 70 each) with a real job, both hired and
+    finished. No answer may hold the job's words (a marker is planted), the
+    job and every row pointing at it must not change, and the answer must be
+    a refusal. A 200 is fine only in `OWN_STATE` (the caller's own state for
+    that id). A 400/409/422 proves nothing and must be in `NOT_REACHED` with why.
+  - `test_security_owned_things.py`: addresses, support tickets, provider
+    hours and documents, rejecting an applicant through your own job.
+    Public profiles never show phones or the ID document.
+  - `test_security_sockets.py`: the live sockets, driven over ASGI in the
+    test's own loop. 4401 without a valid token, 4403 when it isn't yours.
+  - Every guard was broken once on purpose (13 in all) to confirm a test
+    fails on it. No security bug was found.
 - **Never run two end-to-end runs at once.** Each run starts by recreating
   the test database, so a second run wipes it under the first.
   - `world.admin()` makes a Super Admin with the real `create_admin` script.
