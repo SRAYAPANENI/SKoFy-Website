@@ -34,9 +34,39 @@ Five layers, from cheapest to closest to real. The first four live in `skofy-bac
   other test's, so tests never see each other's jobs.
 - **Open product questions** are `xfail(strict=True)` tests written to the design
   doc. They flip to failing once the code is changed to match the doc, so the
-  test gets updated then. None are open right now. The first one, the
-  customer's $15 cap per payment rather than per job, was decided on 2026-12-24
-  (whole job) and fixed.
+  test gets updated then. The first one, the customer's $15 cap per payment
+  rather than per job, was decided on 2026-12-24 (whole job) and fixed. Open
+  now: a dispute decided for the customer *after* the job was paid out
+  refunds nothing automatically. The admin is told to refund by hand in
+  Stripe (`test_money_after_the_work.py`).
+- **The money paths** (built 2026-12-25) check where every cent went, read
+  from the fake Stripe:
+  - `test_money_cancellations.py`: §3 cancellations at each stage (free, on
+    the way, arrived, customer not there, provider late, provider backs out
+    or gives up on an unpaid fee). It checks that the cancel screen promised
+    exactly what happened, and that Dodorez keeps nothing, on the books too.
+  - `test_money_after_the_work.py`: Fair Cap's $119 job cap and the 2% past
+    the $249 monthly cap; added work counted as part of the whole job for
+    both fees; tips paid in full; disputes decided either way, once, by an
+    admin only.
+  - `test_money_protections.py`: §12 the guarantee (refunded from Dodorez's
+    balance, the provider keeps their pay, capped at what was paid, decided
+    once); chargebacks (held money just returns; Dodorez bears it when the
+    customer confirmed the work; support's recovery comes out of the next
+    payout, never more than that payment paid). Also §14 bookings paid up
+    front (paid in full and held, free 48 hours ahead, one hour inside 48,
+    all back when the provider backs out).
+  - `test_money_trips.py`: §16 Pickup & Delivery. The fare is base + per mile
+    × the miles measured at posting, held on the card and captured at the
+    drop-off code. Cancelled before the provider sets off it's free; after,
+    they keep the base fare.
+  - Every rule was broken on purpose once, to confirm a test fails on it.
+    That found a real bug (fixed 2026-12-25): once support put a chargeback
+    on a provider, every later payout to them failed in SQL, and their
+    money stayed held.
+- **Never run two end-to-end runs at once.** Each run starts by recreating
+  the test database, so a second run wipes it under the first.
+  - `world.admin()` makes a Super Admin with the real `create_admin` script.
 
 ## Smoke test (`scripts/smoke_test.py`)
 
