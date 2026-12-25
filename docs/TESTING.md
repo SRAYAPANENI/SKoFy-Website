@@ -96,7 +96,27 @@ Claude Code agents use these (local, in `.claude/agents/`, not in any repo):
   what a person would see go wrong.
 
 Not built yet: a separate test server to load-test the real server's machine
-(it costs money: not decided), iOS UI tests (no iOS build yet) and CI.
+(it costs money: not decided) and iOS UI tests (no iOS build yet).
+
+## Automatic runs (CI, GitHub Actions)
+
+Every push to `main` and every pull request runs, in each repo's
+`.github/workflows/`:
+
+| Repo | What runs |
+|---|---|
+| `skofy-backend` | Unit tests, and the end-to-end tests on a `postgis/postgis:16-3.4` service (the server's image), side by side. `E2E_DATABASE_URL` points `scripts/e2e_db.py` at it, so it builds the template there and never starts a cluster |
+| both apps | `tsc --noEmit`, then `expo export --platform android` (the bundle check). No APK, no secrets: the Firebase files aren't in git and the bundle doesn't need them |
+| `dodorez-admin-portal` | lint, `npm run build` (type check and build), `npm test` (vitest) |
+
+Smoke, load and UI tests stay manual: smoke needs a deployed server, load and
+UI need the local stack and the emulator. Settings in CI are fakes, never
+secrets; the e2e suite blanks the rest and refuses outside connections.
+
+The unit tests never reach a broker: `tests/conftest.py`'s `_no_broker` puts
+every queued task into a mock. Before it, a task a test forgot to mock went
+into the developer's local Redis and failed in CI. To check a change the way
+CI will, run the suites from a clean copy (`git archive HEAD`) with no `.env`.
 
 ## Load test (`scripts/load_test.py`)
 
