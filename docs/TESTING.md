@@ -1,6 +1,6 @@
 # Testing
 
-Four layers, from cheapest to closest to real. All of them live in `skofy-backend/`.
+Five layers, from cheapest to closest to real. The first four live in `skofy-backend/`; UI tests live with each app and the portal.
 
 | Layer | What it proves | Where | Run |
 |---|---|---|---|
@@ -8,6 +8,7 @@ Four layers, from cheapest to closest to real. All of them live in `skofy-backen
 | End to end | Whole flows through the real API, SQL and migrations, on a throwaway PostGIS database | `tests_e2e/` | see below |
 | Smoke | A deployed server is up and its main screens load. Read-only, safe on the live server | `scripts/smoke_test.py` | see below |
 | Load | Many people at once: where answers slow down or fail. A throwaway copy of the whole stack on this machine, never the live server | `scripts/load_test.py` | see below |
+| UI | What a person sees: the portal in a real browser, both apps on the Android emulator, against a backend on this machine | portal `e2e/`, each app's `ui-tests/` | see below |
 
 ## End-to-end tests (`tests_e2e/`)
 
@@ -16,7 +17,7 @@ Four layers, from cheapest to closest to real. All of them live in `skofy-backen
 .venv/Scripts/python.exe -m pytest -c tests_e2e/pytest.ini tests_e2e -q -p no:cacheprovider
 ```
 
-- **The database** is a separate Postgres cluster (port 55432, its own folder,
+- **The database** is a separate Postgres cluster (port 55433, its own folder,
   local connections only). `up` builds a template from empty by running every
   migration, so the tests also check that the migrations still run. Each test run
   starts from a fresh copy of that template.
@@ -53,7 +54,7 @@ Four layers, from cheapest to closest to real. All of them live in `skofy-backen
 
 ## Agents
 
-Two Claude Code agents use these (local, in `.claude/agents/`, not in any repo):
+Claude Code agents use these (local, in `.claude/agents/`, not in any repo):
 
 - **qa-engineer** writes and runs e2e tests for a flow. It proves each new test can
   fail by breaking the behaviour for a moment, and reports bugs separately from
@@ -61,9 +62,11 @@ Two Claude Code agents use these (local, in `.claude/agents/`, not in any repo):
 - **smoke-runner** runs the smoke test after a deploy and reports pass or fail.
 - **load-tester** runs load tests and reports per endpoint, with the cause of
   anything slow (the query and the file) kept apart from the numbers.
+- **ui-tester** runs and writes the UI tests (portal and both apps) and reports
+  what a person would see go wrong.
 
 Not built yet: a separate test server to load-test the real server's machine
-(it costs money: not decided), app UI tests (Maestro, Playwright) and CI.
+(it costs money: not decided), iOS UI tests (no iOS build yet) and CI.
 
 ## Load test (`scripts/load_test.py`)
 
@@ -101,3 +104,43 @@ non-stop users p95 passes 500 ms and a few connections drop. Each new job
 queues a push for every matching provider nearby (8,525 pushes from about 80
 jobs with 100 providers), so the push worker is the first thing to watch as
 providers grow.
+
+## UI tests
+
+All of them run against the backend on this machine, never the live server:
+
+```
+python scripts/e2e_db.py up          # the template (skofy-backend/)
+python scripts/local_stack.py up     # new database, seeded, API on 127.0.0.1:8200 in the background
+python scripts/local_stack.py status # and: down
+```
+
+`local_stack.py up` seeds the skills catalogue and three accounts: a customer
+(+1 202-555-0121), a provider who is checked, online and next to the
+emulator's default location (+1 202-555-0122), and a Super Admin
+(+1 202-555-0123) whose password is in `UI_ACCOUNTS` in the script. Outside
+services are off, the network is blocked, and sign-in codes are 123456.
+
+**Admin portal** (Playwright, in `dodorez-admin-portal/`): `npm run test:ui`.
+It serves the portal on 127.0.0.1:5175 against that API (the config refuses
+any other API). `e2e/pages.spec.ts` opens every page in the menu as a Super
+Admin and fails on the crash screen, a console error, or an API call that
+fails; `e2e/sign-in.spec.ts` covers signing in, a wrong password and signing
+out. Failures keep a screenshot and a trace in `e2e-results/`.
+
+**Both apps** (Maestro on the Android emulator, in each app's `ui-tests/`):
+
+- `node ui-tests/build-apk.js` builds a separate **UI test APK**: the release
+  app, except the API is `http://10.0.2.2:8200/v1` (the emulator's name for
+  this PC), it may use plain http to it, and it carries x86_64 code for the
+  emulator. It comes from a third build type, `uitest`
+  (`plugins/with-ui-test-build.js`), with its own output folder, so the real
+  `app-release.apk` is never touched. The app only accepts a test API on this
+  PC (`EXPO_PUBLIC_UI_TEST_API_URL`); the script checks the APK holds it, and
+  clears Metro's cache before and after so a real build never picks it up.
+  The first build compiles all the native code for x86_64 and is slow.
+- `node ui-tests/run.js` checks the backend and the emulator, installs the
+  test APK, sets the emulator's location, and runs `ui-tests/flows/` (shared
+  steps in `flows/shared/`). Results go to `ui-tests/results/`.
+- This PC has 7.7 GB of memory: build first, then start the emulator
+  (`-memory 3072`). Both together run it out of memory.
