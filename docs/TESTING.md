@@ -89,6 +89,39 @@ Five layers, from cheapest to closest to real. The first four live in `skofy-bac
     test's own loop. 4401 without a valid token, 4403 when it isn't yours.
   - Every guard was broken once on purpose (13 in all) to confirm a test
     fails on it. No security bug was found.
+- **Rez and business accounts** (2026-12-26):
+  - The agents' model is scripted (`support/fake_model.py` replaces
+    `GroqJsonModel.complete_json`). Everything around it is real: the code's
+    checks before the model, what it does with an answer it can't use, the
+    limits, the saved card, undo, and the stop windows.
+  - Hands-off is off in production. The hands-off tests switch it on for
+    themselves only, so it's proven before anyone turns it on. With it off,
+    the server refuses "Book for me" and the provider's hands-off, and
+    anything already set up only suggests.
+  - `test_rez_customer.py`: Rez suggests and never hires. An answer naming
+    no shown applicant, with no reason, or with no answer at all changes
+    nothing. Off for a profession or paused on a job, it never asks the
+    model. Hands-off: it hires and pays the visit from the saved card, and
+    asks instead when over the per-job or monthly limit or with no card. Two
+    jobs can't both spend the last of the month. Undo frees the provider,
+    gives every cent back, and it only suggests on that job after.
+  - `test_rez_provider.py`: picks come with a note and the provider applies.
+    Too far or too soon is skipped by the code before any model call, and so
+    is someone already on a job. A note with a phone, email or price is
+    dropped and can't be sent. Hands-off: it applies only after the 2-minute
+    window and never once stopped, keeps to the daily count, and sends a
+    quote alone only inside the provider's range.
+  - `test_business_accounts.py`: set up, documents and approval by a
+    reviewer. A business not approved can't apply. The business applies
+    naming a member, and the customer sees the business. The member does the
+    job and every payout goes to the company. A worker can't apply for the
+    business; nobody can name someone outside their team. Work hours pick
+    the hat: inside them the member works only through the business, outside
+    them only for themselves. The switch off stops all of it.
+  - 13 rules were broken on purpose (4 customer Rez, 5 provider Rez, 4
+    business) and each was caught. The monthly check at payment is backed by
+    a spending cap at hire, so it only fails a test when both are broken.
+    No product bug was found.
 - **Never run two end-to-end runs at once.** Each run starts by recreating
   the test database, so a second run wipes it under the first.
   - `world.admin()` makes a Super Admin with the real `create_admin` script.
