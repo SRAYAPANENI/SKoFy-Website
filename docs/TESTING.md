@@ -219,3 +219,27 @@ out. Failures keep a screenshot and a trace in `e2e-results/`.
   steps in `flows/shared/`). Results go to `ui-tests/results/`.
 - This PC has 7.7 GB of memory: build first, then start the emulator
   (`-memory 3072`). Both together run it out of memory.
+- Flows that need a job at some stage start with a `# scene: <stage>` line.
+  `run.js` then runs `skofy-backend/scripts/ui_scene.py <stage>` first: a new
+  database (`local_stack.py up` again, so no earlier job books the provider),
+  then the job made through the API the way the apps make it, and passes
+  `${JOB_ID}` and `${JOB_TITLE}` to the flow. Stages: `fresh` (no job; the
+  customer has a saved home address), `applied`, `hired` (visiting fee paid
+  with the test card), `working` (visited, quoted $120, accepted and paid),
+  `done` (finished). The UI stack runs with a fake Stripe (the e2e one), so
+  "Use test card" works with no network.
+- A flow checks the server agrees at its end with `flows/shared/api.js`
+  (signs in as the customer or the provider and calls one endpoint; the
+  answer is in `output.api`). Signing in there ends that role's session in
+  the app, so a flow calls it for its own role only as its last step.
+- Customer flows: sign in, My Jobs, a wrong code, **post a job** (without the
+  AI, which isn't set up locally: the app must let her go on), **hire and pay
+  the visiting fee**, **chat**, **rate**. Provider flows: sign in, a new job
+  and apply, **arrive and start the visit with the customer's code**
+  (`setLocation` puts the emulator at the job), **read and answer the
+  customer's chat**, **rate the customer**. The inspection report and the
+  rest of the job need a camera photo, which the emulator can't take; those
+  steps are covered by the e2e tests.
+- Each flow's final server check was proved able to fail (its expected value
+  changed, the flow then failed). A flow takes 3–5 minutes; much longer means
+  the PC is short of memory (close other programs, or restart the emulator).
